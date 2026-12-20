@@ -12,6 +12,9 @@ services:
 
   agents:
     ports: ["3000:3000"]
+    # نت البيت ممكن يحجب أسماء مواقع (مثل api.telegram.org) — نستخدم DNS عام
+    # (وفوقها src/dnsfix.js يرجع لـ DNS مشفّر لو حتى هذا انحجب)
+    dns: [1.1.1.1, 8.8.8.8]
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       TELEGRAM_MODE: polling
