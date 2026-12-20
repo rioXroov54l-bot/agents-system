@@ -72,9 +72,64 @@ async function ownerTelegramId() {
   return s.telegram && s.telegram.owner_id || '';
 }
 
+// طريقة استقبال رسائل تيليجرام:
+// - webhook: تيليجرام يرسل الرسائل لرابطنا العام (يحتاج https — السيرفر)
+// - polling: السكرتير يسحب الرسائل بنفسه (ما يحتاج رابط عام — جهاز في البيت)
+// الافتراضي: webhook لو PUBLIC_URL https، وإلا polling. TELEGRAM_MODE يفرض وحدة منهم.
+const tgMode = () => {
+  const m = String(process.env.TELEGRAM_MODE || '').toLowerCase();
+  if (m === 'polling' || m === 'webhook') return m;
+  return /^https:/.test(C.PUBLIC_URL) ? 'webhook' : 'polling';
+};
+const tgPoll = { running: false, lastOk: null, lastError: null, fails: 0 };
+
+async function setTelegramCommands() {
+  const { QUICK } = require('./menu');
+  await tg('setMyCommands', { commands: [{ command: 'start', description: 'البداية والأزرار' }, ...QUICK.map(q => ({ command: q.cmd, description: `${q.icon} ${q.desc}` })), { command: 'help', description: '📋 كل اللي أقدر أسويه' }] });
+}
+
+async function startTelegramPolling() {
+  if (tgPoll.running) return;
+  tgPoll.running = true;
+  const T = require('./telegram');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let offset = 0, dropWebhook = true;
+  console.log('✅ تيليجرام جاهز (يسحب الرسائل بنفسه — بدون رابط عام)');
+  while (tgPoll.running && tgEnabled()) {
+    try {
+      // لازم نشيل أي webhook قديم، وإلا تيليجرام يرفض السحب (409)
+      if (dropWebhook) { await tg('deleteWebhook', { drop_pending_updates: false }); dropWebhook = false; }
+      const res = await fetch(`${TG_BASE}/bot${C.TELEGRAM_BOT_TOKEN}/getUpdates`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ offset, timeout: 50, allowed_updates: ['message', 'callback_query'] }),
+        signal: AbortSignal.timeout(65000)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!data.ok) {
+        if (data.error_code === 409) dropWebhook = true; // webhook انحط من مكان ثاني أو نسخة ثانية تسحب
+        throw new Error('Telegram: ' + (data.description || res.status));
+      }
+      tgPoll.lastOk = new Date().toISOString(); tgPoll.fails = 0; tgPoll.lastError = null;
+      for (const u of data.result || []) {
+        offset = u.update_id + 1;
+        T.handleUpdate(u).catch(e => console.error('telegram', e)); // مثل الـ webhook: كل رسالة لحالها
+      }
+    } catch (e) {
+      tgPoll.fails++; tgPoll.lastError = e.message;
+      if (tgPoll.fails === 1 || tgPoll.fails % 30 === 0) console.error('⚠️ تيليجرام (سحب الرسائل):', e.message);
+      await wait(Math.min(30000, 2000 * tgPoll.fails));
+    }
+  }
+  tgPoll.running = false;
+}
+
 async function setupTelegramWebhook() {
   if (!tgEnabled()) return;
-  if (!/^https:/.test(C.PUBLIC_URL)) { console.log('⚠️ تيليجرام: PUBLIC_URL ليس https، تخطيت تسجيل الـ webhook'); return; }
+  if (tgMode() === 'polling') {
+    setTelegramCommands().catch(e => console.error('⚠️ تيليجرام:', e.message));
+    startTelegramPolling().catch(e => { tgPoll.running = false; console.error('⚠️ تيليجرام:', e.message); });
+    return;
+  }
   try {
     await tg('setWebhook', {
       url: `${C.PUBLIC_URL}/telegram/${tgSecret()}`,
@@ -82,8 +137,7 @@ async function setupTelegramWebhook() {
       allowed_updates: ['message', 'callback_query'],
       drop_pending_updates: false
     });
-    const { QUICK } = require('./menu');
-    await tg('setMyCommands', { commands: [{ command: 'start', description: 'البداية والأزرار' }, ...QUICK.map(q => ({ command: q.cmd, description: `${q.icon} ${q.desc}` })), { command: 'help', description: '📋 كل اللي أقدر أسويه' }] });
+    await setTelegramCommands();
     console.log('✅ تيليجرام جاهز');
   } catch (e) { console.error('⚠️ تيليجرام:', e.message); }
 }
@@ -256,4 +310,4 @@ async function notifyMember(member, text, opts = {}) {
   return false;
 }
 
-module.exports = { mdLite, waFormat, tgHtml, evo, evoEnabled, evoSecret, evoStatus, evoQR, evoPair, saNumber, evoLogout, setupEvolution, waNumber, TG_BASE, tg, tgSend, tgSecret, tgEnabled, ownerTelegramId, setupTelegramWebhook, sendWhatsApp, n8n, n8nReady, sendEmail, notifyOwner, notifyMember };
+module.exports = { mdLite, waFormat, tgHtml, evo, evoEnabled, evoSecret, evoStatus, evoQR, evoPair, saNumber, evoLogout, setupEvolution, waNumber, TG_BASE, tg, tgSend, tgSecret, tgEnabled, ownerTelegramId, setupTelegramWebhook, tgMode, tgPoll, sendWhatsApp, n8n, n8nReady, sendEmail, notifyOwner, notifyMember };

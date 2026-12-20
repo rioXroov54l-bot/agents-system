@@ -1,0 +1,30 @@
+# تشغيل السكرتير على جهاز في البيت (ويندوز/ماك عبر Docker Desktop) — بدون دومين ولا HTTPS
+# يُستخدم فوق الملف الأساسي:
+#   docker compose -f docker-compose.yml -f docker-compose.home.yml up -d --build
+# الفروق عن السيرفر:
+# - caddy (HTTPS) ما يشتغل: ما فيه دومين عام.
+# - لوحة التحكم على http://localhost:3000 (ومن أجهزة البيت على http://<IP الجهاز>:3000).
+# - تيليجرام يسحب الرسائل بنفسه (TELEGRAM_MODE=polling) بدل الـ webhook.
+# - n8n و Uptime Kuma على الجهاز نفسه بس (localhost).
+services:
+  caddy:
+    profiles: ["server"]
+
+  agents:
+    ports: ["3000:3000"]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      TELEGRAM_MODE: polling
+
+  n8n:
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      N8N_SECURE_COOKIE: "false"
+      N8N_PROXY_HOPS: "0"
+
+  uptime-kuma:
+    ports: ["127.0.0.1:3001:3001"]
