@@ -29,6 +29,8 @@ ok "Docker $(docker --version | awk '{print $3}' | tr -d ,)"
 say "2/8 الجدار الناري (SSH + الويب فقط)"
 ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw --force enable >/dev/null
 ok "مفتوح: 22, 80, 443"
+# حماية الدخول من تخمين كلمة السر: أي عنوان يغلط مرات كثيرة ينحظر مؤقتاً
+if apt-get install -y -qq fail2ban >/dev/null 2>&1 && systemctl enable --now fail2ban >/dev/null 2>&1; then ok "حماية SSH من التخمين (fail2ban)"; else warn "ما قدرت أشغّل fail2ban — نكمل بدونه"; fi
 
 say "3/8 تنزيل الكود"
 if [ -d "$DIR/.git" ]; then git -C "$DIR" pull -q; else git clone -q "$REPO" "$DIR"; fi
