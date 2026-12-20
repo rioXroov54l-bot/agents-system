@@ -30,7 +30,8 @@ def warn(m): print(f'   !!  {m}', flush=True)
 
 def ask_secret(prompt):
     while True:
-        v = re.sub(r'\s+', '', getpass.getpass(prompt + ': '))
+        # نخلي بس الحروف العادية: المنسوخ من واتساب ممكن يجي معه رموز مخفية (اتجاه النص) تخرب المفتاح
+        v = re.sub(r'[^\x21-\x7E]', '', getpass.getpass(prompt + ': '))
         if v:
             return v
 
@@ -72,7 +73,7 @@ def ask_telegram_token():
             ok(f'Telegram bot: @{name}')
             return t
         if code == 0:
-            warn('Could not reach Telegram right now - continuing with it')
+            warn('Could not reach Telegram right now (' + body[:80] + ') - continuing with it')
             return t
         bad('Wrong token - in BotFather: /mybots -> your bot -> API Token')
 

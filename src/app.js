@@ -353,7 +353,7 @@ app.post('/api/mcp', wrap(async (req, res) => {
   res.json({ ok: true, count: saved.length, test: added ? await P.mcpTest(added) : undefined });
 }));
 app.post('/api/telegram/token', wrap(async (req, res) => {
-  const token = String((req.body || {}).token || '').trim();
+  const token = String((req.body || {}).token || '').replace(/[^\x21-\x7E]/g, ''); // يشيل المسافات والرموز المخفية
   if (!/^\d{6,12}:[\w-]{30,}$/.test(token)) return res.status(400).json({ error: 'التوكن مو بالشكل الصحيح. انسخه كامل من BotFather (أرقام ثم : ثم حروف)' });
   const r = await fetch(`${ch.TG_BASE}/bot${token}/getMe`, { signal: AbortSignal.timeout(15000) }).then(x => x.json()).catch(() => ({}));
   if (!r.ok) return res.status(400).json({ error: 'تيليجرام رفض التوكن. تأكد إنك نسخت آخر توكن من BotFather' });

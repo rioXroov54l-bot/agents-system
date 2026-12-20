@@ -1,5 +1,7 @@
 // الإعدادات العامة من متغيرات البيئة
 const env = process.env;
+// المفاتيح المنسوخة (خصوصاً من واتساب) ممكن يجي معها رموز مخفية أو مسافات — نخلي بس الحروف العادية
+const cleanKey = v => String(v || '').replace(/[^\x21-\x7E]/g, '');
 
 const PUBLIC_URL = (env.PUBLIC_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${env.PORT || 3000}`)).replace(/\/$/, '');
 
@@ -11,7 +13,7 @@ module.exports = {
   DATABASE_URL: env.DATABASE_URL || '',
 
   // Claude
-  ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
+  ANTHROPIC_API_KEY: cleanKey(env.ANTHROPIC_API_KEY),
   MODEL: env.CLAUDE_MODEL || 'claude-sonnet-5-5',
   FAST_MODEL: env.CLAUDE_FAST_MODEL || 'claude-haiku-5-5',
   SMART_MODEL: env.CLAUDE_SMART_MODEL || env.CLAUDE_MODEL || 'claude-sonnet-5-5',
@@ -28,7 +30,7 @@ module.exports = {
   GRAPH_VERSION: env.GRAPH_VERSION || 'v23.0',
 
   // تيليجرام
-  TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN || '',
+  TELEGRAM_BOT_TOKEN: cleanKey(env.TELEGRAM_BOT_TOKEN),
   TELEGRAM_OWNER_ID: env.TELEGRAM_OWNER_ID || '',
 
   // واتساب عبر Evolution API (رقم السكرتير)
