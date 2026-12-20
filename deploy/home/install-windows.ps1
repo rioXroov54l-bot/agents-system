@@ -15,6 +15,14 @@ $App = Join-Path $Dir 'app'
 $Deploy = Join-Path $App 'deploy'
 $Files = @('-f', 'docker-compose.yml', '-f', 'docker-compose.home.yml')
 $DockerExe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+if (-not (Test-Path -LiteralPath $DockerExe)) {
+  # تثبيت «لهذا المستخدم فقط»: البرنامج في مكان ثاني — نلقاه من مكان أمر docker (...\Docker\resources\bin\docker.exe)
+  $cli = Get-Command docker -ErrorAction SilentlyContinue
+  if ($cli -and $cli.Source) {
+    $guess = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $cli.Source))) 'Docker Desktop.exe'
+    if (Test-Path -LiteralPath $guess) { $DockerExe = $guess }
+  }
+}
 $Me = "$env:USERDOMAIN\$env:USERNAME"
 
 function Say([string]$m) { Write-Host ''; Write-Host "▶ $m" -ForegroundColor Cyan }
