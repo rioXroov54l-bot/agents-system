@@ -1,12 +1,13 @@
-# سكرتيري — تثبيت على جهاز ويندوز 10/11 في البيت (عن طريق Docker Desktop)
-# الاستخدام: افتح PowerShell «كمسؤول» (Run as administrator) والصق:
+# Sakrtir - install on a Windows 10/11 home PC (via Docker Desktop).
+# Usage: open PowerShell (preferably "Run as administrator") and paste:
 #   irm https://raw.githubusercontent.com/rioXroov54l-bot/agents-system/main/deploy/home/install-windows.ps1 | iex
-# يسوي: ينزّل السكرتير ← يسأل عن المفاتيح (مرة وحدة) ← يشغّل كل الخدمات ← يشغّلها تلقائياً مع الجهاز
-#        ← تحديث تلقائي من GitHub كل 10 دقايق (أو فوراً مع «حدّث الآن»)
+# Steps: download -> ask for keys (once) -> start all services -> auto-start with the PC
+#        -> auto-update from GitHub every 10 minutes (or right away with "update now").
+# NOTE: keep this file ASCII-only. The Windows console shows Arabic reversed, and
+#       Windows PowerShell 5.1 may misread non-ASCII bytes.
 & {
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
-try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Repo = 'rioXroov54l-bot/agents-system'
@@ -14,20 +15,13 @@ $Dir = Join-Path $env:USERPROFILE 'sakrtir'
 $App = Join-Path $Dir 'app'
 $Deploy = Join-Path $App 'deploy'
 $Files = @('-f', 'docker-compose.yml', '-f', 'docker-compose.home.yml')
-$DockerExe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
-if (-not (Test-Path -LiteralPath $DockerExe)) {
-  # تثبيت «لهذا المستخدم فقط»: البرنامج في مكان ثاني — نلقاه من مكان أمر docker (...\Docker\resources\bin\docker.exe)
-  $cli = Get-Command docker -ErrorAction SilentlyContinue
-  if ($cli -and $cli.Source) {
-    $guess = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $cli.Source))) 'Docker Desktop.exe'
-    if (Test-Path -LiteralPath $guess) { $DockerExe = $guess }
-  }
-}
 $Me = "$env:USERDOMAIN\$env:USERNAME"
 
-function Say([string]$m) { Write-Host ''; Write-Host "▶ $m" -ForegroundColor Cyan }
-function Ok([string]$m) { Write-Host "✔ $m" -ForegroundColor Green }
-function Bad([string]$m) { Write-Host "✘ $m" -ForegroundColor Red }
+function Say([string]$m) { Write-Host ''; Write-Host ">> $m" -ForegroundColor Cyan }
+function Ok([string]$m) { Write-Host "   OK  $m" -ForegroundColor Green }
+function Warn([string]$m) { Write-Host "   !!  $m" -ForegroundColor Yellow }
+function Bad([string]$m) { Write-Host "   XX  $m" -ForegroundColor Red }
+function DockerOut { return (docker info 2>&1 | Out-String) }
 function DockerUp { docker info *> $null; return ($LASTEXITCODE -eq 0) }
 function LanIp {
   try {
@@ -38,26 +32,45 @@ function LanIp {
   return 'localhost'
 }
 
-# ---------- 1) المتطلبات ----------
-Say '1/6 فحص الجهاز'
+$DockerExe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+if (-not (Test-Path -LiteralPath $DockerExe)) {
+  # per-user install: find it from the docker CLI location (...\Docker\resources\bin\docker.exe)
+  $cli = Get-Command docker -ErrorAction SilentlyContinue
+  if ($cli -and $cli.Source) {
+    $guess = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $cli.Source))) 'Docker Desktop.exe'
+    if (Test-Path -LiteralPath $guess) { $DockerExe = $guess }
+  }
+}
+
+# ---------- 1) checks ----------
+Say 'Step 1/6: checking this PC'
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if (-not $admin) { Bad 'لازم تفتح PowerShell كمسؤول: كليك يمين على PowerShell ← Run as administrator، وبعدين الصق الأمر مرة ثانية.'; return }
+if ($admin) { Ok 'running as administrator' } else { Warn 'not running as administrator - continuing (a few optional steps will be skipped)' }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-  Bad 'برنامج Docker Desktop مو مثبت (أو تحتاج تقفل PowerShell وتفتحه من جديد بعد تثبيته).'
-  Write-Host 'نزّله من الصفحة اللي بتنفتح الحين، ثبّته، أعد تشغيل الجهاز، افتح Docker Desktop مرة، وبعدين أعد هذا الأمر.'
+  Bad 'Docker Desktop is not installed (or close this window and open PowerShell again after installing it).'
   Start-Process 'https://www.docker.com/products/docker-desktop/'
   return
 }
 if (-not (DockerUp)) {
-  Write-Host 'أشغّل Docker Desktop وأنتظره (ممكن ياخذ دقيقتين)...'
+  $o = DockerOut
+  if ($o -match 'denied|permission') {
+    Bad 'Windows has not given you access to Docker yet. Restart the PC once, open Docker Desktop, then run this command again.'
+    return
+  }
+  Write-Host '   Starting Docker Desktop and waiting (can take 2 minutes)...'
   if (Test-Path -LiteralPath $DockerExe) { Start-Process -FilePath $DockerExe }
   for ($i = 0; $i -lt 60 -and -not (DockerUp); $i++) { Start-Sleep -Seconds 5 }
-  if (-not (DockerUp)) { Bad 'Docker Desktop ما اشتغل. افتحه بنفسك وانتظر لين يكتب Engine running، وبعدين أعد الأمر.'; return }
+  if (-not (DockerUp)) {
+    $o = DockerOut
+    if ($o -match 'denied|permission') { Bad 'No access to Docker yet. Restart the PC once, then run this command again.' }
+    else { Bad 'Docker Desktop did not start. Open it, wait for "Engine running", then run this command again.' }
+    return
+  }
 }
-Ok 'Docker شغال'
+Ok 'Docker is running'
 
-# ---------- 2) تنزيل السكرتير ----------
-Say '2/6 تنزيل السكرتير'
+# ---------- 2) download ----------
+Say 'Step 2/6: downloading the secretary'
 $zip = Join-Path $env:TEMP 'sakrtir-main.zip'
 $tmp = Join-Path $env:TEMP 'sakrtir-src'
 try {
@@ -68,71 +81,73 @@ try {
   New-Item -ItemType Directory -Force -Path $App | Out-Null
   robocopy $src $App /E /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "robocopy $LASTEXITCODE" }
-} catch { Bad ('فشل التنزيل: ' + $_.Exception.Message); return }
+} catch { Bad ('download failed: ' + $_.Exception.Message); return }
 try {
   $sha = [string](Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$Repo/commits/main" -Headers @{ Accept = 'application/vnd.github.sha'; 'User-Agent' = 'sakrtir-installer' } -ErrorAction Stop)
   Set-Content -LiteralPath (Join-Path $Dir 'version.txt') -Value $sha.Trim() -Encoding ASCII
 } catch {}
-Ok "انحفظ في $App"
+Ok "saved in $App"
 
-# ---------- 3) الإعدادات (مرة وحدة) ----------
+# ---------- 3) settings (first time only) ----------
 $envFile = Join-Path $Deploy '.env'
 if (-not (Test-Path -LiteralPath $envFile)) {
-  Say '3/6 بيانات التشغيل — الصق كل وحدة واضغط Enter (الكتابة ما تظهر، وهذا طبيعي)'
+  Say 'Step 3/6: your keys - paste each one and press Enter (pasted text is hidden, that is normal)'
   $ip = LanIp
   docker run --rm -it -e "LAN_IP=$ip" -v "${Deploy}:/deploy" python:3.12-alpine python /deploy/home/setup_env.py
-  if (-not (Test-Path -LiteralPath $envFile)) { Bad 'ما اكتملت الإعدادات — أعد الأمر من جديد.'; return }
-} else { Say '3/6 الإعدادات'; Ok 'موجودة من قبل — ما تغيرت' }
+  if (-not (Test-Path -LiteralPath $envFile)) { Bad 'settings were not completed - run the command again.'; return }
+} else { Say 'Step 3/6: settings'; Ok 'already saved - not changed' }
 
-# ---------- 4) التشغيل ----------
-Say '4/6 تشغيل الخدمات (أول مرة تاخذ 10 إلى 20 دقيقة — لا تقفل النافذة)'
+# ---------- 4) start ----------
+Say 'Step 4/6: starting all services (first time takes 10-20 minutes - do NOT close this window)'
 Push-Location -LiteralPath $Deploy
 docker compose @Files up -d --build
 $code = $LASTEXITCODE
 Pop-Location
-if ($code -ne 0) { Bad 'صار خطأ وقت التشغيل — صوّر الشاشة وأرسلها.'; return }
-Ok 'الخدمات اشتغلت'
+if ($code -ne 0) { Bad 'something failed while starting - take a photo of this screen.'; return }
+Ok 'services started'
 
-# ---------- 5) يشتغل لحاله مع الجهاز + تحديث تلقائي ----------
-Say '5/6 التشغيل التلقائي والتحديث'
+# ---------- 5) auto-start + auto-update ----------
+Say 'Step 5/6: auto-start and auto-update'
 Copy-Item -LiteralPath (Join-Path $Deploy 'home\update-windows.ps1') -Destination (Join-Path $Dir 'update.ps1') -Force
+$level = 'Limited'; if ($admin) { $level = 'Highest' }
 try {
   $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 40)
-  $pr = New-ScheduledTaskPrincipal -UserId $Me -LogonType Interactive -RunLevel Highest
-  # Docker Desktop يفتح مع تسجيل الدخول (والخدمات ترجع لحالها لأنها restart: unless-stopped)
+  $pr = New-ScheduledTaskPrincipal -UserId $Me -LogonType Interactive -RunLevel $level
+  # open Docker Desktop at sign-in (the services come back by themselves: restart unless-stopped)
   if (Test-Path -LiteralPath $DockerExe) {
     Register-ScheduledTask -TaskName 'Sakrtir Docker' -Action (New-ScheduledTaskAction -Execute $DockerExe) -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $Me) -Principal $pr -Settings $set -Force -ErrorAction Stop | Out-Null
   }
-  # التحديث كل دقيقة (فحص GitHub كل 10 دقايق) — بدون نافذة
+  # updater every minute (GitHub check every 10 minutes), no window
   $act = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $Dir 'update.ps1') + '"')
   $trg = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
   Register-ScheduledTask -TaskName 'Sakrtir Update' -Action $act -Trigger $trg -Principal $pr -Settings $set -Force -ErrorAction Stop | Out-Null
-  Ok 'يشتغل لحاله مع الجهاز، ويتحدث تلقائياً'
-} catch { Bad ('ما قدرت أسجل المهام التلقائية: ' + $_.Exception.Message) }
-# الجهاز ما ينام وهو على الشاحن
-powercfg /change standby-timeout-ac 0 | Out-Null
-powercfg /change hibernate-timeout-ac 0 | Out-Null
-Ok 'الجهاز ما ينام وهو على الكهرباء'
-# أجهزة البيت (الجوال والماك) توصل للوحة
-try {
-  if (-not (Get-NetFirewallRule -DisplayName 'Sakrtir' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -DisplayName 'Sakrtir' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Any -ErrorAction Stop | Out-Null
-  }
-  Ok 'اللوحة مفتوحة لأجهزة البيت'
-} catch { Bad 'ما قدرت أفتح المنفذ 3000 في جدار الحماية' }
+  Ok 'starts with the PC and updates itself'
+} catch { Warn ('could not register the automatic tasks: ' + $_.Exception.Message) }
+# do not sleep while on power
+powercfg /change standby-timeout-ac 0 2>$null | Out-Null
+powercfg /change hibernate-timeout-ac 0 2>$null | Out-Null
+Ok 'PC will not sleep while plugged in'
+# let phones/Macs at home open the dashboard
+if ($admin) {
+  try {
+    if (-not (Get-NetFirewallRule -DisplayName 'Sakrtir' -ErrorAction SilentlyContinue)) {
+      New-NetFirewallRule -DisplayName 'Sakrtir' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Any -ErrorAction Stop | Out-Null
+    }
+    Ok 'dashboard reachable from other devices at home'
+  } catch { Warn 'could not open port 3000 in the firewall' }
+} else { Warn 'skipped opening the dashboard to other devices (needs administrator) - it still works on this PC' }
 
-# ---------- 6) انتظار السكرتير ----------
-Say '6/6 أنتظر السكرتير يجهز'
+# ---------- 6) wait ----------
+Say 'Step 6/6: waiting for the secretary to be ready'
 $up = $false
 for ($i = 0; $i -lt 72 -and -not $up; $i++) {
   try { Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:3000/manifest.json' -TimeoutSec 5 -ErrorAction Stop | Out-Null; $up = $true } catch { Start-Sleep -Seconds 5 }
 }
 $lan = LanIp
 Write-Host ''
-if ($up) { Write-Host '🎉 خلصنا! السكرتير شغال على جهازك.' -ForegroundColor Green } else { Write-Host '⏳ السكرتير لسا يجهز — افتح اللوحة بعد دقيقتين.' -ForegroundColor Yellow }
-Write-Host 'لوحة التحكم من هذا الجهاز:  http://localhost:3000'
-if ($lan -ne 'localhost') { Write-Host "ومن جوالك (على نفس الواي فاي): http://${lan}:3000" }
-Write-Host 'اسم المستخدم: admin — وكلمة السر اللي اخترتها.'
-Write-Host 'الخطوات الجاية في اللوحة ← الإعدادات: اربط واتساب (QR) وتيليجرام (كود الربط).'
+if ($up) { Write-Host 'DONE! The secretary is running on this PC.' -ForegroundColor Green } else { Write-Host 'Still starting - open the dashboard in 2 minutes.' -ForegroundColor Yellow }
+Write-Host 'Dashboard on this PC:            http://localhost:3000'
+if ($lan -ne 'localhost') { Write-Host "From your phone (same Wi-Fi):    http://${lan}:3000" }
+Write-Host 'User name: admin  -  password: the one you chose.'
 Start-Process 'http://localhost:3000'
 }
