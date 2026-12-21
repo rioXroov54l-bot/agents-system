@@ -115,8 +115,10 @@ async function startTelegramPolling() {
         T.handleUpdate(u).catch(e => console.error('telegram', e)); // مثل الـ webhook: كل رسالة لحالها
       }
     } catch (e) {
-      tgPoll.fails++; tgPoll.lastError = e.message;
-      if (tgPoll.fails === 1 || tgPoll.fails % 30 === 0) console.error('⚠️ تيليجرام (سحب الرسائل):', e.message);
+      // «fetch failed» ما يوضح شي — نطلع السبب الحقيقي (حجب DNS / قطع اتصال / انتهاء وقت)
+      const cause = e.cause && (e.cause.code || e.cause.message);
+      tgPoll.fails++; tgPoll.lastError = cause ? `${e.message} (${cause})` : e.message;
+      if (tgPoll.fails === 1 || tgPoll.fails % 30 === 0) console.error('⚠️ تيليجرام (سحب الرسائل):', tgPoll.lastError);
       await wait(Math.min(30000, 2000 * tgPoll.fails));
     }
   }

@@ -20,6 +20,16 @@ $Files = @('-f', 'docker-compose.yml', '-f', 'docker-compose.home.yml')
 
 function Log([string]$m) { Add-Content -LiteralPath $Log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $m) -Encoding ASCII }
 function Short([string]$s) { if ($s.Length -ge 7) { return $s.Substring(0, 7) } return $s }
+# stop and remove services that are still running but were switched off in the compose files
+function StopExtras {
+  $want = @(docker compose @Files config --services 2>$null)
+  foreach ($svc in @(docker compose @Files ps --services --status running 2>$null)) {
+    if ($svc -and ($want -notcontains $svc)) {
+      Log "stopping switched-off service: $svc"
+      docker compose @Files rm -s -f $svc 2>&1 | ForEach-Object { [string]$_ } | Add-Content -LiteralPath $Log -Encoding ASCII
+    }
+  }
+}
 
 docker info *> $null
 if ($LASTEXITCODE -ne 0) {
@@ -51,6 +61,7 @@ try {
 
 if ($new -eq $cur) {
   Status 'uptodate' (Short $cur)
+  StopExtras
   $want = @(docker compose @Files config --services 2>$null).Count
   $have = @(docker compose @Files ps --services --status running 2>$null).Count
   if ($have -lt $want) {
@@ -79,6 +90,7 @@ docker compose @Files up -d --build --remove-orphans 2>&1 | ForEach-Object { [st
 if ($LASTEXITCODE -eq 0) {
   Set-Content -LiteralPath $VerFile -Value $new -Encoding ASCII
   Copy-Item -LiteralPath (Join-Path $Deploy 'home\update-windows.ps1') -Destination (Join-Path $Dir 'update.ps1') -Force
+  StopExtras
   Status 'done' (Short $new)
   Log 'done'
 } else {

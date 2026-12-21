@@ -281,7 +281,7 @@ async function status() {
   const H = require('./health');
   L.push(`${aiOk === true && !H.isCreditOut() ? '✅' : '❌'} الذكاء الاصطناعي (Anthropic)${aiOk !== true ? ' — ' + (aiOk === 'HTTP 401' ? 'المفتاح غلط' : aiOk) : H.isCreditOut() ? ' — الرصيد خالص، اشحن من console.anthropic.com' : ''} | 🧠 ${H.MODE_NAME[s.ai_mode] || H.MODE_NAME.balanced}`);
   L.push(`${ok(dbOk)} قاعدة البيانات`);
-  L.push(`${wa && wa.connected ? '✅' : '❌'} واتساب السكرتير${wa && wa.state ? ' (' + wa.state + ')' : ''}`);
+  if (ch.evoEnabled()) L.push(`${wa && wa.connected ? '✅' : '❌'} واتساب السكرتير${wa && wa.state ? ' (' + wa.state + ')' : ''}`);
   const tgPolling = ch.tgEnabled() && ch.tgMode() === 'polling';
   const tgErr = tgPolling ? (ch.tgPoll.fails ? ch.tgPoll.lastError : '') : (tgInfo && tgInfo.last_error_message) || '';
   L.push(`${ch.tgEnabled() ? (tgErr ? '⚠️' : await ch.ownerTelegramId() ? '✅' : '⚠️') : '❌'} تيليجرام${tgPolling ? ' (يسحب الرسائل بنفسه)' : ''}${tgErr ? ' — آخر خطأ: ' + String(tgErr).slice(0, 60) : ''}`);

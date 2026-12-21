@@ -189,6 +189,7 @@ async function home(v) {
   const wa = st.whatsapp || {};
   if (wa.enabled && !wa.connected) banners += `<div class="banner warn">💬 <b>اربط واتساب السكرتير:</b> افتح <a href="#settings" onclick="go('settings')">الإعدادات</a> ← واتساب وامسح رمز QR من جوال رقم السكرتير.</div>`;
   else if (wa.connected) banners += `<div class="banner ok">💬 واتساب السكرتير متصل — كلمه من رقمك الشخصي بأي وقت.</div>`;
+  if (st.telegram.error) banners += `<div class="banner warn">⚠️ <b>تيليجرام ما يوصل من هذا الجهاز:</b> <code>${esc(st.telegram.error)}</code>${st.telegram.last_ok ? '' : ' — ولا مرة نجح الاتصال'}. صوّر هالسطر لمبرمجك.</div>`;
   if (!st.telegram.enabled) banners += `<div class="banner warn">📱 <b>تنبيهات تيليجرام:</b> اربط بوتك من <a href="#settings" onclick="go('settings')">الإعدادات</a> ← تيليجرام.</div>`;
   else if (!st.telegram.linked) banners += `<div class="banner warn">📱 <b>خطوة أخيرة:</b> ${st.telegram.bot ? `<a href="https://t.me/${esc(st.telegram.bot)}?start=${esc(st.telegram.pair_code)}" target="_blank"><b>اضغط هنا</b></a> وبعدين «Start» في تيليجرام` : `أرسل لبوتك: <code>/start ${esc(st.telegram.pair_code)}</code>`}</div>`;
   else banners += `<div class="banner ok">📱 تيليجرام مربوط — كلم سكرتيرك من هناك بأي وقت.</div>`;
@@ -482,7 +483,7 @@ async function loadWA(force) {
   const box = $('#wabox'); if (!box) { clearInterval(waTimer); return; }
   if (!force && (($('#own_num') && $('#own_num').value) || ['#own_num', '#wa_num'].some(id => $(id) && document.activeElement === $(id)))) return; // لا نمسح اللي تكتبه
   const w = await api('/api/whatsapp').catch(e => ({ error: e.message }));
-  if (!w.enabled) { box.innerHTML = 'واتساب عبر Evolution غير مفعّل على هذا السيرفر.'; return; }
+  if (!w.enabled) { box.innerHTML = 'واتساب مقفل — السكرتير يشتغل على تيليجرام بس.'; return; }
   const ownerForm = `<div style="margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px"><b>📱 رقمك الشخصي</b> (السكرتير يرد عليه بس): ${w.owner_phone ? '<b dir="ltr">' + esc(w.owner_phone) + '</b>' : '<span style="color:var(--bad)">غير محدد</span>'}
     <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="own_num" placeholder="رقمك 05xxxxxxxx" inputmode="tel" dir="ltr" style="max-width:200px"><button class="sm" onclick="saveOwner()">حفظ رقمي</button></div></div>`;
   if (w.connected) { waPair = null; box.innerHTML = `✅ <b>رقم السكرتير متصل</b> — كلمه من رقمك الشخصي.${ownerForm}<div style="margin-top:8px"><button class="sm danger" onclick="if(confirm('تفصل رقم السكرتير؟'))api('/api/whatsapp/logout',{}).then(()=>loadWA(true))">فصل رقم السكرتير</button></div>`; return; }

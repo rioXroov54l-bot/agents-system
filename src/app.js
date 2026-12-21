@@ -183,7 +183,7 @@ app.get('/api/overview', wrap(async (_req, res) => {
     money, team,
     activity: await db.many('SELECT type, agent, text, at FROM activity ORDER BY id DESC LIMIT 30'),
     status: {
-      telegram: { enabled: ch.tgEnabled(), bot: (await db.getSettings()).tg_bot || null, linked: !!(await ch.ownerTelegramId()), pair_code: ch.tgEnabled() && !(await ch.ownerTelegramId()) ? await tg.ensurePairCode() : null },
+      telegram: { enabled: ch.tgEnabled(), mode: ch.tgMode(), error: ch.tgMode() === 'polling' && ch.tgPoll.fails >= 2 ? ch.tgPoll.lastError : null, last_ok: ch.tgPoll.lastOk, bot: (await db.getSettings()).tg_bot || null, linked: !!(await ch.ownerTelegramId()), pair_code: ch.tgEnabled() && !(await ch.ownerTelegramId()) ? await tg.ensurePairCode() : null },
       n8n: { enabled: ch.n8nReady(), ...(s.n8n_status || {}) },
       whatsapp: await ch.evoStatus(),
       shortcut_url: `${C.PUBLIC_URL}/hook/${await shortcutToken()}`,
