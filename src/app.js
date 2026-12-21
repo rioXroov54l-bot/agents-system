@@ -379,7 +379,6 @@ app.post('/api/telegram/token', wrap(async (req, res) => {
   await db.setSetting('tg_token', token);
   await db.setSetting('tg_bot', r.result.username);
   C.TELEGRAM_BOT_TOKEN = token;
-  require('./lanhttps').start(app);
   await ch.setupTelegramWebhook();
   await db.log('settings', `ربط بوت تيليجرام @${r.result.username}`);
   res.json({ message: `✅ انربط البوت @${r.result.username}`, bot: r.result.username });
@@ -436,6 +435,7 @@ async function start() {
   await db.connect();
   { const s = await db.getSettings(); if (s.owner_phone) C.OWNER_PHONE = String(s.owner_phone).replace(/\D/g, ''); if (s.tg_token) C.TELEGRAM_BOT_TOKEN = s.tg_token; }
   const server = app.listen(C.PORT, () => console.log('🚀 النظام شغال على المنفذ', C.PORT, '(قاعدة بيانات)'));
+  require('./lanhttps').start(app); // رابط الجوال الآمن داخل البيت
   require('./tunnel').attach(server); // «طريق الماك» للمواقع السعودية (WebSocket من جسر الماك + بروكسي SOCKS داخلي للمتصفح)
   await ch.setupTelegramWebhook();
   (async () => { for (let i = 0; i < 20; i++) { try { await ch.evo('GET', '/'); break; } catch (_) { if (!ch.evoEnabled()) return; await new Promise(r => setTimeout(r, 15000)); } } await ch.setupEvolution(); })();

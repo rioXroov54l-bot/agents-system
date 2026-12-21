@@ -1,5 +1,5 @@
 // تطبيق سكرتيري: الشبكة أول دائماً (عشان التحديثات توصل)، والنسخة المحفوظة فقط لما يكون الجهاز مقفل. ما نخزن أي بيانات شخصية.
-const C = 'skr-31', SHELL = ['/apple-touch-icon.png', '/icon-512.png'];
+const C = 'skr-32', SHELL = ['/apple-touch-icon.png', '/icon-512.png'];
 const OFF = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>سكرتيري</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#08090d;color:#f5f7fa;font-family:system-ui;text-align:center"><div><img src="/apple-touch-icon.png" width="76" style="border-radius:20px" alt=""><h2>ما قدرت أوصل لجهاز السكرتير</h2><p style="color:#9ca3af">تأكد إن الكمبيوتر شغال وDocker مفتوح.</p><button onclick="location.reload()" style="padding:12px 26px;border-radius:12px;border:0;background:#8b7cf8;color:#fff;font:inherit">جرّب مرة ثانية</button></div>`;
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

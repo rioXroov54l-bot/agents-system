@@ -34,3 +34,6 @@
 | الاجتماعات (تفريغ الصوت الحقيقي) | 🟡 |
 | نسخ مشفر واسترجاع، موارد الجهاز، PWA | ✅ |
 | كلمة تنبيه صوتية | ⛔ |
+
+## 3.2 مجلسي الخاص
+الكود `src/board/` و`public/js/board*.js`. الفحص: `selftest` «مجلسي الخاص». الأدوات: `board_start, board_schedule, board_list, board_get, board_projects, request_meeting`.
