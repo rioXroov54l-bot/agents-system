@@ -15,7 +15,7 @@ const { decide } = require('./approvals');
 const agents = require('./agents');
 
 const app = express();
-app.use(express.json({ limit: '25mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
+app.use(express.json({ limit: '80mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 
 // ================= مسارات عامة =================
 app.get('/health', async (_req, res) => {
@@ -152,7 +152,13 @@ function auth(req, res, next) {
 }
 const PUBLIC = ['/manifest.json', '/apple-touch-icon.png', '/icon-512.png'];
 app.use((req, res, next) => PUBLIC.includes(req.path) ? next() : auth(req, res, next));
-app.use(express.static(path.join(__dirname, '..', 'public')));
+// ما نقبل أوامر من صفحة ثانية مفتوحة في نفس المتصفح (حماية CSRF، ومعاينة المواقع معزولة)
+app.use((req, res, next) => {
+  const o = req.get('origin'); if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || !o) return next();
+  let host = ''; try { host = new URL(o).host; } catch (_) {}
+  return host && host === (req.get('x-forwarded-host') || req.get('host')) ? next() : res.status(403).json({ error: 'طلب من صفحة غير موثوقة' });
+});
+app.use(express.static(path.join(__dirname, '..', 'public'), { setHeaders: (r, f) => { if (/\.(woff2|png)$/.test(f)) r.set('Cache-Control', 'public, max-age=604800'); else r.set('Cache-Control', 'no-cache'); } }));
 
 const wrap = fn => (req, res) => Promise.resolve(fn(req, res)).catch(e => { console.error(req.path, e); res.status(500).json({ error: e.message }); });
 
@@ -197,11 +203,17 @@ app.get('/api/owner', wrap(async (_req, res) => res.json((await db.many('SELECT 
 app.post('/api/owner', wrap(async (req, res) => {
   const text = String(req.body.text || '').trim();
   const attachments = [];
-  if (req.body.file && req.body.file.data) {
-    const mt = req.body.file.type || '';
-    if (mt === 'application/pdf') attachments.push({ type: 'document', source: { type: 'base64', media_type: mt, data: req.body.file.data } });
-    else if (/^image\/(jpeg|png|webp|gif)$/.test(mt)) attachments.push({ type: 'image', source: { type: 'base64', media_type: mt, data: req.body.file.data } });
+  let note = ''; const imgs = [];
+  for (const f of [...(Array.isArray(req.body.files) ? req.body.files.slice(0, 10) : []), req.body.file].filter(f => f && f.data)) {
+    const mt = f.type || '';
+    if (mt === 'application/pdf') attachments.push({ type: 'document', source: { type: 'base64', media_type: mt, data: f.data } });
+    else if (/^image\/(jpeg|png|webp|gif)$/.test(mt)) imgs.push({ type: 'image', source: { type: 'base64', media_type: mt, data: f.data } });
+    else { const fid = await require('./power').ownerUpload(Buffer.from(f.data, 'base64'), String(f.name || 'file'), mt); note += `\n\n[ملف مرفق من المالك: ${f.name} — file_id: ${fid}] (فوّض لوكيل الملفات والتحليل builder مع file_ids)`; }
   }
+  if (imgs.length) { // نحفظها بمراجع عشان التصميم والتحويل يقدرون يستخدمونها
+    const p = await require('./media').prepareImages(imgs, text); attachments.push(...p.attachments); return res.json({ reply: await agents.runManager(p.text + note, { attachments, channel: 'dashboard' }) });
+  }
+  if (note) return res.json({ reply: await agents.runManager((text || 'حلل هذا الملف وعطني أهم ما فيه') + note, { attachments, channel: 'dashboard' }) });
   if (!text && !attachments.length) return res.json({ reply: '' });
   res.json({ reply: await agents.runManager(text, { attachments, channel: 'dashboard' }) });
 }));
@@ -242,7 +254,7 @@ const prep = (ent, body) => {
 };
 app.get('/api/e/:ent', wrap(async (req, res) => {
   const e = ENT[req.params.ent]; if (!e) return res.sendStatus(404);
-  let rows = await db.many(e.list, [req.query.q ? '%' + req.query.q + '%' : null]);
+  let rows = await db.many(e.list, /\$1/.test(e.list) ? [req.query.q ? '%' + req.query.q + '%' : null] : []); // قوائم بدون بحث (السجل، السفر) ما تاخذ معامل
   if (req.params.ent === 'quotes') rows = rows.map(r => ({ ...r, link: docs.link('q', r) }));
   if (req.params.ent === 'invoices') rows = rows.map(r => ({ ...r, link: docs.link('i', r) }));
   res.json(rows);
@@ -400,13 +412,15 @@ app.post('/api/admin/export', wrap(async (req, res) => {
 app.post('/api/bills/:id/pay', wrap(async (req, res) => res.json({ message: await T.pay_bill.handler({ id: Number(req.params.id), amount: req.body.amount }) })));
 app.post('/api/shortcut/rotate', wrap(async (_req, res) => { await db.setSetting('shortcut_token', crypto.randomBytes(18).toString('hex')); res.json({ url: `${C.PUBLIC_URL}/hook/${await shortcutToken()}` }); }));
 app.post('/api/settings', wrap(async (req, res) => {
-  const allowed = ['profile', 'budgets', 'autonomy', 'report_hour', 'morning_hour', 'weekly_review', 'company', 'notify_channel', 'reply_others', 'forward_others', 'watch_ack', 'groq_key', 'prayer_alerts', 'ai_mode', 'monthly_budget'];
+  const allowed = ['profile', 'budgets', 'autonomy', 'report_hour', 'morning_hour', 'weekly_review', 'company', 'notify_channel', 'reply_others', 'forward_others', 'watch_ack', 'groq_key', 'prayer_alerts', 'ai_mode', 'monthly_budget', 'ideas_auto', 'evo_auto'];
   if (req.body.ai_mode !== undefined && !['economy', 'balanced', 'max'].includes(req.body.ai_mode)) return res.status(400).json({ error: 'وضع غير معروف' });
   if (req.body.monthly_budget !== undefined) req.body.monthly_budget = Math.max(0, Number(req.body.monthly_budget) || 0);
   for (const k of allowed) if (req.body[k] !== undefined) await db.setSetting(k, req.body[k]);
   await db.log('settings', 'تحديث الإعدادات');
   res.json({ message: '✅ انحفظت الإعدادات' });
 }));
+
+require('./api3')(app, wrap); // الاستوديو، التصميم، الأفكار، القيادة، التطوير
 
 async function start() {
   await db.connect();

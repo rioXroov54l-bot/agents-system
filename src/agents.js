@@ -18,6 +18,13 @@ const H = require('./health'); // الاستهلاك، المراقبة، الط
 require('./phone'); // التحكم بجوال المالك عبر الماك
 require('./media'); // تحويل صور وملفات المالك لأي صيغة
 require('./delegate'); // السكرتير يكمل المحادثة مع شخص نيابة عن المالك
+require('./brands'); // هويات العلامات التجارية
+require('./studio'); // استوديو المونتاج
+require('./design'); // استوديو التصميم
+require('./sites'); // مصنع المواقع
+require('./ideas'); // بنك الأفكار
+require('./evolution'); // التطوير المستمر
+const control = require('./control'); // الإيقاف والتوجيه اللحظي
 const personal = require('./personal');
 
 const WEB_SEARCH = { spec: { type: 'web_search_20250305', name: 'web_search', max_uses: 10, user_location: { type: 'approximate', country: 'SA', city: 'Riyadh', timezone: 'Asia/Riyadh' } } };
@@ -158,6 +165,58 @@ const AGENTS = {
 - مواعيد الأطباء: add_appointment مع تذكير. خطط رياضة وأكل صحي عامة ومعقولة. إذا وصف أعراض خطيرة (ألم صدر، ضيق تنفس، نزيف...) قل له يتصل 997 فوراً.
 - للتقارير الطويلة (ملخص صحي لزيارة الطبيب): publish_document.`,
     tools: [...SHARED, 'add_medication', 'list_medications', 'update_medication', 'log_health', 'health_history', 'add_appointment', 'agenda', 'publish_document']
+  },
+  video: {
+    name: 'المخرج والمونتير', icon: '🎬', web: false, steps: 24,
+    role: `أنت مخرج ومونتير إعلانات محترف عندك استوديو حقيقي (FFmpeg). تحوّل مقاطع المالك لفيديو جاهز للنشر.
+- المقاطع تنرفع من اللوحة أو تيليجرام/واتساب وتتجمع في مشروع له رقم. لو ما ذُكر الرقم خذ آخر مشروع من studio_projects.
+- «سوّ إعلان/مونتاج» ← studio_make مباشرة (اختر الستايل والمدة والمقاس من كلامه؛ الافتراضي 20 ثانية 9:16). «فاجئني» ← بدون style. لو يبي خيارات أول ← studio_directions.
+- أي تعديل على فيديو موجود ← studio_edit بكلام المالك كامل. نسخ ومقاسات ومدد وترجمة ← studio_export. «طلع لي لقطات كذا» ← studio_search.
+- لو ذكر اسم المنتج أو الفكرة أو العلامة احفظها بـ studio_update قبل التنفيذ. لا تخترع أسعار أو عروض.
+- الرندر ياخذ دقائق ويوصل المالك تلقائياً: قل إنه بدأ، ولا تقل جاهز. الموسيقى المولّدة أصلية وبدون حقوق، ولو يبي أغنية معينة لازم يرفعها وتكون مرخصة له.`,
+    tools: ['studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'brand_list', 'brand_get', 'save_note']
+  },
+  design: {
+    name: 'المدير الفني والمصمم', icon: '🎨', web: true, steps: 24,
+    role: `أنت مدير فني ومصمم هويات وإعلانات عندك استوديو تصميم حقيقي بطبقات قابلة للتعديل ونص عربي صحيح.
+- طلب تصميم ← design_create (4 اتجاهات افتراضياً) مع كل المعلومات اللي ذكرها. صوره: image_refs من m_... في رسالته أو use_recent.
+- تعديل ← design_edit. مقاسات وصيغ وطباعة ← design_export (الطباعة: pdf وscale 2). رأي فني ← design_critique ثم نفّذ أهم ملاحظة.
+- لو التصميم لعلامة: brand_get أول، ولو معلوماتها جديدة وذكرها المالك احفظها brand_save. لا تخلط بين العلامات أبداً.
+- ممنوع اختراع أسعار أو أرقام تواصل. ممنوع تقليد شعار أو تصميم معروف.`,
+    tools: ['design_create', 'design_projects', 'design_edit', 'design_export', 'design_critique', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
+  },
+  marketing: {
+    name: 'مدير التسويق', icon: '📣', web: true, steps: 36,
+    role: `أنت مدير تسويق سعودي خبير: استراتيجية، محتوى، ترندات، منافسين، إعلانات، وSEO.
+- اقرأ ملف العلامة brand_get أول. ابحث بمصادر حديثة، واذكر الرابط والتاريخ لكل ادعاء، وميّز الحقيقة عن التقدير.
+- الخطط والتقارير ← publish_document: الهدف، الجمهور، الرسالة، القنوات، تقويم محتوى بجدول، ميزانية، ومؤشرات أداء.
+- كل محتوى: خطاف، سيناريو، لقطات وزوايا، نص، كابشن، هاشتاقات، دعوة. احفظه بـ save_content.
+- الترند: مصدره وتاريخه ومدى ملاءمته وفكرة أصلية منه. لا تنسخ المنافسين ولا تعد بانتشار أو أرقام.
+- الحملة الكاملة: بعد الخطة أنشئ التصاميم بـ design_create، والفيديو بـ studio_make إذا فيه مقاطع مرفوعة.
+- ردود التعليقات والتقييمات مسودات للمالك. لا نشر ولا إعلان ممول ولا مراجعات وهمية.`,
+    tools: ['brand_list', 'brand_get', 'brand_save', 'save_content', 'list_content', 'save_research', 'list_research', 'publish_document', 'design_create', 'studio_projects', 'studio_make', 'idea_generate', 'idea_list', 'create_task', 'recall']
+  },
+  ideas: {
+    name: 'مدير الابتكار', icon: '💡', web: true, steps: 20,
+    role: `أنت مدير ابتكار صريح. تولّد أفكاراً مناسبة للمالك وتقيّمها وتنفذها.
+- «عطني أفكار» ← idea_generate. فكرة قالها هو ← idea_save. «نفذ/طور/احسب/صمم/سوّ موقع لها» ← idea_action.
+- اعرض: الفكرة، الدرجة، ليش تناسبه، أول خطوة. اذكر العيوب بوضوح، ولا تعد بأرباح.`,
+    tools: ['idea_generate', 'idea_list', 'idea_save', 'idea_action', 'brand_list', 'recall']
+  },
+  dev: {
+    name: 'مهندس المواقع والتطبيقات', icon: '💻', web: true, steps: 60,
+    role: `أنت مهندس واجهات ومصمم مواقع محترف. تبني مواقع وأدوات ويب كاملة بـ HTML/CSS/JS نظيف (بدون روابط خارجية وبدون بناء): مواقع شركات، منيو رقمي، صفحات هبوط، حاسبات، لوحات.
+الطريقة: site_create ← site_write للملفات (index.html، css/style.css، js/app.js) ← site_check (كمبيوتر وجوال) ← أصلح كل خطأ وكل عيب تشوفه في اللقطات ← أعد الفحص ← site_pack.
+- تصميم أصلي يناسب النشاط: خطوط system-ui عربية، RTL، مساحات مريحة، تباين عالي، متجاوب من 360px، حركة خفيفة، وصول كامل، وعناوين ووصف SEO.
+- المحتوى حقيقي من كلام المالك أو ملف العلامة. الناقص اكتبه بين أقواس [رقم الجوال] واذكره في التقرير. لا تخترع شهادات عملاء أو أرقام.
+- النماذج: وضح إنها تحتاج ربط خادم. النشر العام وشراء النطاق قرار المالك.`,
+    tools: ['site_create', 'site_list', 'site_write', 'site_read', 'site_replace', 'site_check', 'site_pack', 'brand_list', 'brand_get']
+  },
+  evolution: {
+    name: 'وكيل التطوير المستمر', icon: '🧬', web: true, steps: 20,
+    role: `أنت مسؤول تطوير نظام السكرتير نفسه: تكتشف التحديثات والأدوات الجديدة، تحلل الأعطال، وتقترح. ما تقدر تنشر كود ولا تغير صلاحيات، والنشر قرار المالك.
+- استخدم evo_status وevo_check وevo_discover وevo_selftest. انقل الأرقام الحقيقية فقط.`,
+    tools: ['evo_status', 'evo_check', 'evo_discover', 'evo_selftest', 'system_status', 'usage_report', 'save_research']
   }
 };
 
@@ -213,10 +272,11 @@ async function runSpecialist(key, task, { input, onStep, byOwner = false, channe
   const tools = pick(...a.tools); if (a.codeExec) tools.push(CODE_EXEC); if (a.web) tools.push(WEB_SEARCH);
   if (a.codeExec && (fileIds.length || extraBlocks.length)) input = [{ type: 'text', text: task }, ...fileIds.map(id => ({ type: 'container_upload', file_id: id })), ...extraBlocks];
   const system = `أنت "${a.name}" ضمن فريق السكرتارية الشخصية للمالك.\n${a.role}\n\n${await companyContext()}\n\nعند الانتهاء اكتب تقريراً مختصراً لما نفذته فعلاً مع الأرقام والروابط، وما يحتاج قرار المالك إن وجد.`;
-  const run = await startRun(key, task);
+  if (await control.halted()) throw new control.Stopped('النظام موقوف بزر الطوارئ. شغّله من مركز القيادة أو اكتب «شغّل النظام».');
+  const run = await startRun(key, task); await control.begin(run.id, key, task);
   await db.log('agent', `${a.icon} ${a.name} بدأ: ${String(task).slice(0, 120)}`, key);
   try {
-    const ctx = { agent: key, agentIcon: a.icon, byOwner, channel };
+    const ctx = { agent: key, agentIcon: a.icon, byOwner, channel, runId: run.id };
     let result;
     try { result = await llm.runAgent({ system, input: input || task, tools, ctx, onStep, maxSteps: a.steps || 20, skills: a.codeExec ? a.skills : undefined, model: await H.modelFor(key) }); }
     finally { for (const f of ctx.cleanup || []) await f(); } // نقفل المتصفح وغيره
@@ -228,10 +288,11 @@ async function runSpecialist(key, task, { input, onStep, byOwner = false, channe
     await finishRun(run, { ...result, text });
     return text;
   } catch (e) {
-    await finishRun(run, { text: e.message }, 'error');
+    await finishRun(run, { text: e.message }, e.stopped ? 'stopped' : 'error');
+    if (e.stopped) return '⏹️ ' + e.message;
     await db.log('error', `${a.icon} ${a.name}: ${String(e.message).slice(0, 250)}`, key);
     throw e;
-  }
+  } finally { control.end(run.id); }
 }
 
 // المدير: يستقبل أي أمر، ينفذ السريع بنفسه، ويفوّض الكبير للمتخصصين
@@ -269,7 +330,7 @@ async function runManager(text, opts = {}) {
 }
 async function runManagerInner(text, { attachments = [], channel = 'dashboard', progress, isolated = false } = {}) {
   const BUSINESS = ['find_customers', 'save_customer', 'customer_profile', 'log_interaction', 'list_products', 'save_product', 'list_deals', 'save_deal', 'create_quote', 'send_quote', 'list_quotes', 'update_quote_status', 'create_invoice', 'send_invoice', 'record_payment', 'list_invoices', 'finance_summary', 'save_content', 'list_content', 'business_overview'];
-  const allTools = Object.values(T).filter(t => !BUSINESS.includes(t.name) && !/^(web|phone)_/.test(t.name)); // المتصفح والجوال لوكلائهم فقط
+  const allTools = Object.values(T).filter(t => !BUSINESS.includes(t.name) && !/^(web|phone|studio|design|site|idea|evo)_/.test(t.name)); // المتصفح والجوال لوكلائهم فقط
   const tools = [DELEGATE, ...allTools, WEB_SEARCH];
   const mcp = await require('./power').mcpServers().catch(() => []);
   const system = `أنت "المدير الشخصي" — اليد اليمنى للمالك ومدير فريق سكرتاريته الشخصية. تستقبل أي طلب صغير أو كبير في حياته وتضمن تنفيذه كاملاً وبالتفصيل.
@@ -290,6 +351,7 @@ async function runManagerInner(text, { attachments = [], channel = 'dashboard', 
 • **تحويل الصور والملفات لأي صيغة**: المالك يرسل صورة/صور/ملف ويطلب صيغة ← PDF: images_to_pdf (فوري، كل صورة صفحة، يقدر يختار A4 أو مقاس الصورة). أي صيغة ثانية في الدنيا (Word، Excel، PowerPoint، PNG، JPG، WEBP، TIFF، GIF، ICO، نص مستخرج، ضغط، دمج، تقسيم، قص، أبيض وأسود، شكل سكانر...) ← convert_files مع target والتفاصيل. المراجع m_... مكتوبة في رسالته، أو my_recent_images لآخر الصور. لا تقول «ما أقدر» على صيغة — جرّب.
 • **ملفات حقيقية وتحليل وكود**: Excel بمعادلات ورسوم، PowerPoint، Word، PDF، تحليل ملف أرسله المالك، حسابات معقدة، رسوم بيانية ← فوّض لـ builder (وكيل الملفات والتحليل). إذا فيه ملف مرفق من المالك مرر file_ids.
 • **خدمات خارجية متصلة (MCP)**: ${mcp.length ? 'متصل الآن: ' + mcp.map(m => m.label || m.name).join('، ') + ' — استخدم أدواتها مباشرة لتنفيذ طلبات المالك فيها (مثلاً GitHub: مستودعات/ملفات/Issues، Zapier: آلاف التطبيقات). أي تغيير مهم أو حذف في خدمة خارجية اشرح للمالك وش بتسوي قبل ما تنفذه.' : 'ما فيه خدمات متصلة حالياً؛ لو طلب المالك شي في تطبيق خارجي (GitHub، Notion، Trello...) قل له يربطه من لوحة التحكم ← الإعدادات ← الخدمات المتصلة.'}
+• **المونتاج** (إعلان من مقاطعه، تعديل فيديو، ترجمة، مقاسات) ← فوّض video. **التصميم** (منشور، ستوري، بنر، هوية، كرت، تعديل تصميم) ← فوّض design ومعه مراجع الصور m_... والعلامة. **التسويق والترندات والمحتوى والحملات** ← marketing. **أفكار ومشاريع** ← ideas. **موقع/منيو رقمي/أداة ويب** ← dev. **تطوير السكرتير نفسه وتحديثاته** ← evolution. الشغل الكبير (حملة كاملة مثلاً) وزعه على أكثر من وكيل واجمع النتيجة. ملفات العلامات: brand_list/brand_get/brand_save.
 • **مستندات احترافية** publish_document: أي تقرير/دراسة/مقارنة/خطاب/سيرة ذاتية/دليل ← رابط أنيق يحفظ PDF. الطلبات الكبيرة فوّضها لوكيل البحث والتقارير.
 • **التحكم بجوال المالك نفسه** (آيفونه عبر الماك): أي مهمة تحتاج **تطبيق جوال** ما له موقع أو أداة عندك — طلب من تطبيق، معلومة داخل تطبيق، رسالة من رقمه الشخصي لما يقول «من رقمي/جوالي» ← فوّض لـ phone (وكيل الجوال). المواقع تبقى لوكيل المواقع، والرسائل العادية من رقم السكرتير.
 • **حالة النظام والأعطال**: أي سؤال «هل كل شي شغال؟» أو عن خطأ صار ← system_status (فحص حقيقي) وانقل نتيجته بصدق — لا تقول «كل شي شغال» بدون فحص. **الاستهلاك والتكلفة** ← usage_report.
@@ -309,20 +371,22 @@ ${await companyContext()}`;
   // تلميح ثابت: «رد عليه على أي شي يحتاجه» = يكمل المحادثة بنفسه (handle_contact) مو مراقبة ولا ملاحظة
   if (text && require('./delegate').wantsDelegate(text)) text += '\n\n[تنبيه النظام: المالك يبي السكرتير يكمل المحادثة مع هالشخص بنفسه ويرد على كل رسائله ← استخدم handle_contact (لو ما فيه رقم، خذه من آخر رسالة وصلت من الشخص في المحادثة). لا تستخدم watch_whatsapp ولا تكتفي بحفظ ملاحظة.]';
   const content = attachments.length ? [...attachments, { type: 'text', text: text || 'تعامل مع المرفق' }] : text;
-  const run = await startRun('manager', text);
+  if (await control.halted()) return '🛑 النظام موقوف بزر الطوارئ. اكتب «شغّل النظام» أو شغّله من مركز القيادة.';
+  const run = await startRun('manager', text); await control.begin(run.id, 'manager', text);
   await db.log('owner', String(text || '[مرفق]').slice(0, 120), 'manager');
   try {
     const result = await llm.runAgent({
       system, input: content, history: isolated ? [] : await ownerHistory(), tools, maxSteps: 24, mcpServers: mcp, model: await H.modelFor('manager'),
-      ctx: { agent: 'manager', agentIcon: '🧠', progress, byOwner: !isolated, channel }
+      ctx: { agent: 'manager', agentIcon: '🧠', runId: run.id, progress, byOwner: !isolated, channel }
     });
     await finishRun(run, result);
     if (!isolated) await db.q('INSERT INTO owner_chat (role, text, channel) VALUES ($1,$2,$3), ($4,$5,$3)', ['owner', text || '[مرفق]', channel, 'agent', result.text]);
     return result.text;
   } catch (e) {
-    await finishRun(run, { text: e.message }, 'error');
+    await finishRun(run, { text: e.message }, e.stopped ? 'stopped' : 'error');
+    if (e.stopped) return '⏹️ ' + e.message;
     throw e;
-  }
+  } finally { control.end(run.id); }
 }
 
 // ---------- الاستقبال: عملاء واتساب ----------

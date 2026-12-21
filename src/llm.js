@@ -100,7 +100,9 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
     }
   };
 
+  const ctl = ctx.runId ? require('./control') : null; // إيقاف فوري وتوجيه أثناء التنفيذ
   for (let i = 0; i < maxSteps; i++) {
+    if (ctl) { ctl.check(ctx.runId); const note = i ? ctl.takeNote(ctx.runId) : null; if (note) { const last = messages[messages.length - 1]; if (last.role === 'user' && Array.isArray(last.content)) last.content.push({ type: 'text', text: 'توجيه جديد من المالك الآن: ' + note }); } }
     const data = await call();
     if (data.container && data.container.id) containerId = data.container.id;
     files.push(...filesOf(data.content));
@@ -136,7 +138,7 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
     const results = [];
     for (const b of data.content) {
       if (b.type !== 'tool_use') continue;
-      const tool = byName[b.name];
+      const tool = byName[b.name]; if (ctl) ctl.check(ctx.runId);
       let out, isError = false;
       try {
         if (!tool) throw new Error('أداة غير معروفة: ' + b.name);
@@ -148,6 +150,7 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
       const str = blocks ? String(out.__text || '') : typeof out === 'string' ? out : JSON.stringify(out, null, 0);
       const shown = tool && tool.redact ? tool.redact(b.input || {}) : b.input; // ما نحفظ الأرقام الحساسة في السجل
       steps.push({ tool: b.name, input: shown, ok: !isError, result: str.slice(0, 300) });
+      if (ctl) ctl.step(ctx.runId, b.name, !isError);
       if (onStep) { try { await onStep(b.name, shown, isError); } catch (_) {} }
       results.push({ type: 'tool_result', tool_use_id: b.id, content: blocks || str.slice(0, 20000), is_error: isError });
     }

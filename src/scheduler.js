@@ -45,6 +45,10 @@ async function tick() {
     // مراقب الصحة كل 5 دقايق + تنفيذ الطلبات المحفوظة (بالخلفية عشان ما يأخر التذكيرات)
     require('./health').watch().catch(e => console.error('health', e.message));
 
+    // بنك الأفكار والتطوير المستمر (بالخلفية)
+    require('./ideas').tick(s).catch(e => { console.error('ideas', e.message); db.log('error', '💡 الأفكار اليومية: ' + e.message.slice(0, 200)); });
+    require('./evolution').tick(s).catch(e => console.error('evo', e.message));
+
     // 0-ج) متابعة أسعار وتوفر المنتجات
     await require('./pricewatch').tick().catch(e => console.error('pricewatch', e.message));
 

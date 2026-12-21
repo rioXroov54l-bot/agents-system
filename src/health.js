@@ -57,7 +57,7 @@ async function totals() {
     count(*) FILTER (WHERE at >= date_trunc('month', now() AT TIME ZONE 'Asia/Riyadh') AT TIME ZONE 'Asia/Riyadh') AS calls FROM ai_usage`);
   return { today: Number(r.today), week: Number(r.week), month: Number(r.month), calls: Number(r.calls) };
 }
-const AGENT_NAMES = { manager: '🧠 المدير', builder: '🛠️ الملفات والتحليل', web: '🌐 المواقع', research: '🔎 البحث والتقارير', travel: '✈️ السفر', money: '💰 المالية', shopping: '🛒 التسوق', writer: '✍️ الكتابة', planner: '🎯 التخطيط', gov: '🏛️ الحكومية', health: '🩺 الصحة', secretary: '📋 السكرتير', quick: '⚡ ردود سريعة', routine: '🔁 المهام المتكررة', pricewatch: '🔔 متابعة الأسعار', other: '• أخرى' };
+const AGENT_NAMES = { manager: '🧠 المدير', builder: '🛠️ الملفات والتحليل', web: '🌐 المواقع', research: '🔎 البحث والتقارير', travel: '✈️ السفر', money: '💰 المالية', shopping: '🛒 التسوق', writer: '✍️ الكتابة', planner: '🎯 التخطيط', gov: '🏛️ الحكومية', health: '🩺 الصحة', secretary: '📋 السكرتير', video: '🎬 المونتاج', design: '🎨 التصميم', marketing: '📣 التسويق', ideas: '💡 الأفكار', dev: '💻 المواقع والتطبيقات', evolution: '🧬 التطوير', quick: '⚡ ردود سريعة', routine: '🔁 المهام المتكررة', pricewatch: '🔔 متابعة الأسعار', other: '• أخرى' };
 async function usageReport() {
   const s = await db.getSettings();
   const t = await totals();

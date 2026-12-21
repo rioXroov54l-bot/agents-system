@@ -1,10 +1,12 @@
 {
   "name": "agents-system",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "description": "فريق وكلاء أعمال مربوط بواتساب",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "studio": "node studio-worker.js",
+    "test": "node src/selftest.js"
   },
   "engines": {
     "node": ">=18"

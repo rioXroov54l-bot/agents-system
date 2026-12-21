@@ -254,8 +254,10 @@ async function connect() {
     ssl: needsSsl(C.DATABASE_URL) ? { rejectUnauthorized: false } : false,
     max: 10
   });
-  await pool.query(SCHEMA);
-  await migrateLegacy();
+  // عاملين يشتغلون مع بعض (السكرتير + عامل الاستوديو): قفل عشان ما يتصادمون وقت إنشاء الجداول
+  const cl = await pool.connect();
+  try { await cl.query('SELECT pg_advisory_lock(727001)'); await cl.query(SCHEMA); await cl.query(require('./schema3')); await migrateLegacy(); }
+  finally { await cl.query('SELECT pg_advisory_unlock(727001)').catch(() => {}); cl.release(); }
   console.log('✅ متصل بقاعدة البيانات');
 }
 
@@ -292,6 +294,7 @@ async function getSettings() {
   settingsCache = s;
   return s;
 }
+const dropCache = () => { settingsCache = null; }; // عملية ثانية غيّرت الإعدادات
 async function setSetting(key, value) {
   await q('INSERT INTO settings (key, value, updated_at) VALUES ($1, $2, now()) ON CONFLICT (key) DO UPDATE SET value=$2, updated_at=now()', [key, JSON.stringify(value)]);
   settingsCache = null;
@@ -347,11 +350,11 @@ async function dailyBackup() {
   const exists = await one('SELECT day FROM backups WHERE day=$1', [day]);
   if (exists) return;
   const data = {};
-  for (const t of ['settings', 'customers', 'expenses', 'income', 'bills', 'documents', 'occasions', 'goals', 'goal_logs', 'shopping', 'notes', 'members', 'tasks', 'appointments', 'reminders', 'trips', 'research', 'knowledge', 'deals', 'quotes', 'invoices', 'payments', 'products', 'content']) {
+  for (const t of ['settings', 'customers', 'expenses', 'income', 'bills', 'documents', 'occasions', 'goals', 'goal_logs', 'shopping', 'notes', 'members', 'tasks', 'appointments', 'reminders', 'trips', 'research', 'knowledge', 'deals', 'quotes', 'invoices', 'payments', 'products', 'content', 'brands', 'st_projects', 'st_versions', 'ideas', 'evo_items', 'medications', 'health_logs', 'assets', 'maintenance', 'holdings', 'routines', 'reports']) {
     data[t] = await many(`SELECT * FROM ${t}`);
   }
   await q('INSERT INTO backups (day, data) VALUES ($1,$2) ON CONFLICT (day) DO NOTHING', [day, JSON.stringify(data)]);
   await q("DELETE FROM backups WHERE day < to_char(now() - interval '30 days', 'YYYY-MM-DD')");
 }
 
-module.exports = { connect, q, one, many, insert, update, getSettings, setSetting, nextNumber, token, log, dailyBackup, DEFAULT_SETTINGS, get pool() { return pool; } };
+module.exports = { connect, q, one, many, insert, update, getSettings, setSetting, dropCache, nextNumber, token, log, dailyBackup, DEFAULT_SETTINGS, get pool() { return pool; } };

@@ -20,6 +20,11 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       TELEGRAM_MODE: polling
 
+  studio:
+    dns: [1.1.1.1, 8.8.8.8]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+
   # واتساب (Evolution): مثبّت على v2.3.8 لأن latest (2.4.x) يطلب ترخيص (LICENSE_REQUIRED)
   evolution:
     image: evoapicloud/evolution-api:v2.3.8

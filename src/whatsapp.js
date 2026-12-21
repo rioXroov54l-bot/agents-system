@@ -38,10 +38,12 @@ function extract(msg, forcedB64) {
     else if (CLAUDE_IMG.test(mt)) attachment = { type: 'image', source: { type: 'base64', media_type: mt, data: b64 } };
     else file = { data: b64, name: doc.fileName || doc.title || 'file', mime: mt };
   }
+  if (vid && b64) file = { data: b64, name: 'video.mp4', mime: (vid.mimetype || 'video/mp4').split(';')[0], video: true };
+  if (file && /^video\//.test(file.mime)) file.video = true;
   const voice = !!au;
   const audio = au && b64 ? { data: b64, mime: au.mimetype || 'audio/ogg' } : null;
   // ميديا بدون محتوى في الـ webhook ← نجيبها من Evolution
-  const needsMedia = !b64 && !!(img || doc || au);
+  const needsMedia = !b64 && !!(img || doc || au || vid);
   const mediaKind = img ? 'image' : doc ? 'document' : au ? 'audio' : vid ? 'video' : null;
   return { text: String(text).trim(), attachment, file, doc: !!doc, voice, audio, kind, needsMedia, mediaKind };
 }
@@ -71,6 +73,10 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
   if (mediaTooBig) return reply('🖼️ الصورة كبيرة مرة (أكثر من 5MB). أرسلها كصورة عادية مو «HD» أو قصّها شوي.');
   if (mediaFailed && mediaKind === 'image') return reply('🖼️ وصلتني رسالتك بس الصورة ما نزلت من واتساب. أرسلها مرة ثانية (ولو تكرر، أرسلها على تيليجرام).');
   if (doc && !attachment && !file) return reply('📎 ما وصلني الملف كامل، أرسله مرة ثانية.');
+  if (/^(وقف|أوقف|اوقف) (كل شي|كل شيء|النظام|الكل)$/.test(text)) { const r = await require('./control').haltAll(); return reply(`🛑 وقفت كل شي (${r.runs} وكيل، ${r.jobs} عمل). للرجوع اكتب «شغّل النظام».`); }
+  if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return reply(`▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
+  if (mediaFailed && mediaKind === 'video') return reply('🎬 المقطع ما نزل من واتساب (غالباً كبير). ارفعه من اللوحة ← استوديو المونتاج.');
+  if (file && file.video) { try { return await require('./studio').ingest('whatsapp', { buf: Buffer.from(file.data, 'base64'), name: file.name, mime: file.mime, text }, { say: reply, run: t => runOwner(num, t, []) }); } catch (e) { return reply('⚠️ ' + e.message.slice(0, 200)); } }
   if (file) {
     // Excel / Word / PowerPoint / CSV... ← حاوية التحليل
     try {

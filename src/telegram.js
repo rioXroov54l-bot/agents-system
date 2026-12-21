@@ -80,6 +80,16 @@ async function handleUpdate(u) {
 
   // المالك: جواب لسؤال مفتوح من وكيل المواقع (رمز تحقق، اختيار موعد...)
   if (text && require('./web').answer(text)) return ch.tgSend(chatId, '👍 وصلني، أكمل…');
+  // إيقاف الطوارئ (يشتغل حتى لو المدير مشغول)
+  if (/^(وقف|أوقف|اوقف) (كل شي|كل شيء|النظام|الكل)$/.test(text)) { const r = await require('./control').haltAll(); return ch.tgSend(chatId, `🛑 وقفت كل شي (${r.runs} وكيل، ${r.jobs} عمل). للرجوع اكتب «شغّل النظام».`); }
+  if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return ch.tgSend(chatId, `▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
+  // مقاطع فيديو ← مشروع مونتاج
+  const vf = m.video || m.animation || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null);
+  if (vf) {
+    if (vf.file_size > 20e6) return ch.tgSend(chatId, `🎬 المقطع ${Math.round(vf.file_size / 1e6)}MB وتيليجرام يسمح للبوت ينزل 20MB بس. ارفعه من اللوحة ← استوديو المونتاج (بدون حد).`);
+    ch.tg('sendChatAction', { chat_id: chatId, action: 'upload_video' }).catch(() => {});
+    try { const f = await downloadFile(vf.file_id); return await require('./studio').ingest('telegram', { buf: Buffer.from(f.data, 'base64'), name: vf.file_name || f.path.split('/').pop(), mime: vf.mime_type || 'video/mp4', text }, { say: t => ch.tgSend(chatId, t), run: t => runOwnerTg(chatId, t, []) }); } catch (e) { return ch.tgSend(chatId, '⚠️ ' + e.message.slice(0, 200)); }
+  }
   // المالك: أوامر سريعة
   const qcmd = M.matchQuick(text);
   if (qcmd === 'menu') return sendMenu(chatId);

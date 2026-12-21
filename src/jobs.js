@@ -1,0 +1,86 @@
+// طابور الأعمال الثقيلة (رندر، تحليل مقاطع، تصدير): في قاعدة البيانات عشان يكمل بعد إعادة التشغيل.
+// - يقدر المالك يوقف مؤقتاً، يستأنف، يلغي، أو يعيد المحاولة — من اللوحة أو المحادثة.
+// - لو العامل طاح (نبضه وقف) العمل يرجع للطابور ويكمل من الأجزاء الجاهزة بدل ما يعيد من الصفر.
+const db = require('./db');
+const { Cancelled } = require('./ff');
+const handlers = {};
+const register = (kind, fn) => { handlers[kind] = fn; };
+const HEARTBEAT = 3000, STALE_S = 45, MAX_ATTEMPTS = 3;
+
+async function enqueue(kind, title, { projectId = null, payload = {}, channel = null, dedupe = null } = {}) {
+  if (dedupe) { const ex = await db.one("SELECT * FROM jobs WHERE dedupe=$1 AND status IN ('queued','running','paused')", [dedupe]); if (ex) return ex; }
+  return db.one('INSERT INTO jobs (kind, title, project_id, payload, channel, dedupe) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [kind, String(title).slice(0, 200), projectId, JSON.stringify(payload), channel, dedupe]);
+}
+
+async function recoverStale() {
+  const rows = await db.many(`UPDATE jobs SET status = CASE WHEN attempts >= $1 THEN 'failed' ELSE 'queued' END, error = CASE WHEN attempts >= $1 THEN 'توقف أكثر من مرة قبل ما يكتمل' ELSE error END,
+    finished_at = CASE WHEN attempts >= $1 THEN now() ELSE NULL END, recovered = recovered + 1, stage = 'رجع للطابور بعد انقطاع'
+    WHERE status='running' AND heartbeat_at < now() - ($2 || ' seconds')::interval RETURNING id, title, status`, [MAX_ATTEMPTS, STALE_S]);
+  for (const r of rows) await db.log('job', `♻️ استعادة «${r.title}» بعد انقطاع (${r.status === 'queued' ? 'يكمل' : 'فشل'})`);
+  return rows;
+}
+
+async function claim() {
+  const kinds = Object.keys(handlers); if (!kinds.length) return null;
+  return db.one(`UPDATE jobs SET status='running', attempts=attempts+1, started_at=coalesce(started_at, now()), heartbeat_at=now(), error=NULL, stage='يبدأ'
+    WHERE id = (SELECT id FROM jobs WHERE status='queued' AND kind = ANY($1) ORDER BY priority DESC, id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [kinds]);
+}
+
+// ينفذ عمل واحد إن وجد. يرجع true إذا اشتغل على شي
+async function runOne() {
+  const job = await claim(); if (!job) return false;
+  const ac = new AbortController(); let last = { progress: 0, stage: '' }, pushed = '';
+  const beat = setInterval(async () => {
+    try {
+      const r = await db.one('UPDATE jobs SET heartbeat_at=now(), progress=$2, stage=$3 WHERE id=$1 AND status=\'running\' RETURNING status', [job.id, Math.round(last.progress), last.stage]);
+      if (!r) ac.abort(); // المالك أوقفه أو ألغاه
+    } catch (_) {}
+  }, HEARTBEAT);
+  const ctx = {
+    job, signal: ac.signal,
+    progress: (pct, stage) => { last = { progress: Math.max(0, Math.min(100, pct)), stage: stage !== undefined ? stage : last.stage }; const k = Math.round(last.progress) + last.stage; if (stage !== undefined && k !== pushed) { pushed = k; db.q("UPDATE jobs SET progress=$2, stage=$3 WHERE id=$1 AND status='running'", [job.id, Math.round(last.progress), last.stage]).catch(() => {}); } }
+  };
+  try {
+    const result = await handlers[job.kind](job.payload || {}, ctx);
+    clearInterval(beat);
+    await db.q("UPDATE jobs SET status='done', progress=100, stage='اكتمل', result=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, JSON.stringify(result || {})]);
+    await db.log('job', `✅ ${job.title}`);
+  } catch (e) {
+    clearInterval(beat);
+    if (e instanceof Cancelled || e.cancelled || ac.signal.aborted) { await db.log('job', `⏹️ توقف: ${job.title}`); return true; } // الحالة غيّرها المالك
+    console.error('job', job.id, e.message);
+    await db.q("UPDATE jobs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, String(e.message).slice(0, 800)]);
+    await db.log('error', `⚠️ ${job.title}: ${String(e.message).slice(0, 250)}`);
+    if (handlers[job.kind].onFail) await handlers[job.kind].onFail(job, e).catch(() => {});
+  }
+  return true;
+}
+
+const ACTIONS = {
+  pause: ["UPDATE jobs SET status='paused', stage='موقوف مؤقتاً' WHERE id=$1 AND status IN ('queued','running') RETURNING *", 'موقوف مؤقتاً'],
+  resume: ["UPDATE jobs SET status='queued', stage='رجع للطابور' WHERE id=$1 AND status='paused' RETURNING *", 'رجع يكمل'],
+  cancel: ["UPDATE jobs SET status='cancelled', stage='ملغي', finished_at=now() WHERE id=$1 AND status IN ('queued','running','paused') RETURNING *", 'انلغى'],
+  retry: ["UPDATE jobs SET status='queued', attempts=0, error=NULL, progress=0, finished_at=NULL, stage='إعادة محاولة' WHERE id=$1 AND status IN ('failed','cancelled') RETURNING *", 'يعيد المحاولة']
+};
+async function act(id, action) {
+  const a = ACTIONS[action]; if (!a) throw new Error('إجراء غير معروف');
+  const r = await db.one(a[0], [Number(id)]); if (!r) throw new Error('العمل مو في حالة تسمح بهذا الإجراء');
+  await db.log('job', `${a[1]}: ${r.title}`); return r;
+}
+const pauseAll = () => db.many("UPDATE jobs SET status='paused', stage='إيقاف الطوارئ' WHERE status IN ('queued','running') RETURNING id");
+
+let on = false;
+function start() {
+  if (on) return; on = true;
+  let lastRecover = 0;
+  (async function loop() {
+    while (on) {
+      let worked = false;
+      try { if (Date.now() - lastRecover > 20000) { lastRecover = Date.now(); await recoverStale(); } worked = await runOne(); } catch (e) { console.error('jobs', e.message); }
+      if (!worked) await new Promise(r => setTimeout(r, 1500));
+    }
+  })();
+}
+const stop = () => { on = false; };
+
+module.exports = { register, enqueue, runOne, recoverStale, act, pauseAll, start, stop, handlers };

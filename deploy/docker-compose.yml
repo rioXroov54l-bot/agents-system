@@ -81,7 +81,30 @@ services:
       WHISPER_URL: http://whisper:9000
       BROWSER_WS: ws://browser:3000/
       DATA_DIR: /data
+      STUDIO_WORKER: external
       TZ: Asia/Riyadh
+    volumes: [agents_data:/data]
+    networks: [default, browsernet]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # عامل الاستوديو: المونتاج والتصميم والاختبارات المعزولة في عملية مستقلة عشان السكرتير يرد وهو يرندر
+  studio:
+    build: ..
+    restart: unless-stopped
+    init: true
+    command: ["node", "studio-worker.js"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/agents?sslmode=disable
+      PUBLIC_URL: https://${APP_DOMAIN}
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/agents
+      EVOLUTION_URL: http://evolution:8080
+      WHISPER_URL: http://whisper:9000
+      BROWSER_WS: ws://browser:3000/
+      DATA_DIR: /data
+      TZ: Asia/Riyadh
+    mem_limit: 5g
     volumes: [agents_data:/data]
     networks: [default, browsernet]
     depends_on:
