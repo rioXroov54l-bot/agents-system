@@ -1,7 +1,19 @@
 // محرك Claude: استدعاء مع أدوات + حلقة تنفيذ حتى ينتهي الوكيل
 const C = require('./config');
 
-async function callClaude({ system, messages, tools, model = C.MODEL, maxTokens = 4096, toolChoice, container, mcpServers, betas = [], tag = 'quick' }) {
+// نقطة الدخول الوحيدة للذكاء: سقف الميزانية ← توجيه الوكيل لمزوده ← Claude ← المزود الاحتياطي لو Claude تعطل
+async function callClaude(req) {
+  const H = require('./health'), P = require('./providers'), tag = req.tag || 'quick'; await H.assertBudget();
+  const special = req.container || (req.mcpServers && req.mcpServers.length) || (req.tools || []).some(t => /^code_execution/.test(t.type || '')) || (req.messages || []).some(m => Array.isArray(m.content) && m.content.some(b => ['container_upload', 'document'].includes(b.type)));
+  if (!special) { const k = await P.routeFor(tag).catch(() => null); if (k) { try { return await P.call(k, { maxTokens: 4096, ...req, tag }); } catch (e) { console.error('provider', k, e.message); if (!C.ANTHROPIC_API_KEY) throw e; } } } // فشل المزود المختار: نكمل بـ Claude
+  try { return await rawClaude({ ...req, messages: (req.messages || []).map(m => Array.isArray(m.content) && m.content.some(b => b._x) ? { ...m, content: m.content.map(({ _x, ...b }) => b) } : m) }); }
+  catch (e) {
+    const down = e.network || [401, 429, 500, 502, 503, 529].includes(e.status) || /credit balance|billing/i.test(e.message); if (!down || special) throw e;
+    const k = await P.fallbackFor(tag).catch(() => null); if (!k) throw e;
+    try { const d = await P.call(k, { maxTokens: 4096, ...req, tag }); require('./db').log('ai', `🔀 Claude تعطل، وكمّلت بـ ${k}`).catch(() => {}); return d; } catch (e2) { console.error('fallback', e2.message); throw e; }
+  }
+}
+async function rawClaude({ system, messages, tools, model = C.MODEL, maxTokens = 4096, toolChoice, container, mcpServers, betas = [], tag = 'quick' }) {
   const body = { model, max_tokens: maxTokens, messages };
   if (toolChoice) body.tool_choice = toolChoice;
   if (container) body.container = container;
@@ -174,6 +186,7 @@ function fallbackText(steps) {
 function friendlyError(e) {
   const m = String((e && e.message) || e || '');
   if (e && e.network || /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket/i.test(m)) return '⚠️ انقطع الاتصال لحظة وأعدت المحاولة أكثر من مرة وما زبط. أرسل طلبك مرة ثانية بعد دقيقة.';
+  if (e && e.cap) return '⚠️ ' + m;
   if (/credit balance|billing/i.test(m)) return '⚠️ رصيد Anthropic (الذكاء الاصطناعي) خلص. اشحن الرصيد من console.anthropic.com ← Billing وبعدها أرجع أشتغل على طول.';
   if (/Claude 401|authentication|invalid x-api-key/i.test(m)) return '⚠️ مفتاح Anthropic (ANTHROPIC_API_KEY) غير صالح. لازم يتحدث في إعدادات السيرفر.';
   if (/Claude (429|529)|overloaded|rate_limit/i.test(m)) return '⚠️ الذكاء الاصطناعي مزحوم الحين. جرب بعد دقيقة.';

@@ -4,7 +4,7 @@
 
 سكرتير شخصي ذكي للمالك (مشروع شخصي، مو شركة). يكلمه المالك من **واتساب** (رقم سكرتير مستقل) و**تيليجرام** (@rio_agents_alert_bot)، والاثنين يشتركون في نفس العقل والذاكرة. فيه مدير يوزع على وكلاء متخصصين بأدوات حقيقية.
 
-> 📌 الإصدار 3.0 (Sakrtir AI OS): اقرأ `docs/DEVELOPMENT_PROGRESS.md` أول، وبعده `docs/KNOWN_ISSUES.md` و`docs/ROADMAP.md`. حدّثها مع كل مرحلة.
+> 📌 الإصدار 3.1 (Sakrtir AI OS): اقرأ `docs/DEVELOPMENT_PROGRESS.md` أول، وبعده `docs/KNOWN_ISSUES.md` و`docs/ROADMAP.md`. حدّثها مع كل مرحلة.
 
 ## طريقة التعامل مع المالك
 - **الرد دائماً بالعربي** (لهجة سعودية بسيطة). يزعل من الردود الإنجليزية.
@@ -46,6 +46,9 @@
 - `scheduler.js` كل دقيقة: pricewatch ← extras ← pay ← رسائل مجدولة ← مواعيد ← فحوص يومية ← موجزات.
 - `health.js` الاعتمادية: حساب الاستهلاك والتكلفة لكل طلب (`ai_usage`)، ميزانية شهرية وتنبيهات، مراقب صحة كل 5 دقايق يبلغ المالك بالأعطال، طلبات ما تضيع (`pending_requests`: لو انقطع الذكاء الاصطناعي أو خلص الرصيد تنحفظ وتتنفذ بعدين)، وقوة العقل `ai_mode` (economy=Haiku / balanced=Sonnet / max=Opus). أدوات المدير: `system_status`, `usage_report`.
 - `phone.js` + `deploy/phone/` التحكم بآيفون المالك عبر ماكه (مشروع phone-harness): «جسر» بايثون على الماك (`phone_bridge.py`) يتصل بالسيرفر بـ long-poll (`/phone-bridge/poll|result`، رمز Bearer مخزن كـ sha256 في `phone_bridge`) وينفذ قائمة أوامر ثابتة فقط (بدون تنفيذ كود). التثبيت بأمر واحد من اللوحة (`/phone-bridge/install.sh`). وكيل `phone` يستخدم أدوات `phone_*`؛ البنوك والمحافظ وكلمات السر ممنوعة في السيرفر والجسر.
+- **3.1:** `providers.js` (OpenAI/Gemini/OpenRouter/Groq/Ollama: تحويل صيغة Claude↔OpenAI، مفاتيح مشفرة بـ vault.enc، توجيه لكل وكيل، احتياطي، صور) — الدخول الوحيد للذكاء `llm.callClaude`. `als.js` يربط التكلفة بالمشروع. `health.assertBudget` السقف الصارم.
+- `automations.js` محرك الأتمتة: كل خطوة تنحفظ في `automation_runs.state` فالاستئناف ما يعيد شي. **قاعدة ثابتة: الخطوة الخارجية ما تنعاد تلقائياً أبداً**، والوكيل ما يفعّل أتمتة ترسل لبرا إلا بموافقة. الأحداث `emit('email'|'message'|'media'|'job')`، والرابط `/hook/a/:token`. الواجهة `public/js/flow.js`.
+- `skills.js` + `skills-catalog.js` المهارات (تعليمات + صلاحيات محدودة، بدون كود). `insights.js` اكتشافات بقواعد SQL بدون تكلفة. `taste.js` الذوق. `career.js`، `meetings.js`، `decisions.js`، `search.js`، `backup.js` (‎.skb مشفرة AES-GCM + scrypt)، `system.js`، `mock3d.js` + `public/js/mock3d.js` (three.js في `public/vendor`)، `images.js`، `studio-plus.js`. مساراتها في `api31.js` وصفحاتها في `public/js/more.js`.
 - `media.js` تحويل صور/ملفات المالك لأي صيغة: صور المالك تنحفظ في `files` (source `owner_media`) بمراجع `m_...` في رسالة المدير؛ `images_to_pdf` يبني PDF محلياً (JPEG بدون مكتبات، يحترم اتجاه EXIF)؛ `convert_files` يرفع الملفات ويفوض لـ builder (container_upload + الصور للرؤية). الصور اللي تنرسل ورا بعض تتجمع 5 ثواني في طلب واحد (`collect`).
 - `delegate.js` «رد عليه على أي شي يحتاجه»: `handle_contact` يحط `auto:true` + الهدف والتعليمات في `wa_watch`؛ رسائل الشخص تتجمع 7 ثواني وتروح لوكيل المحادثات (يرد، يقترح مواعيد من `calendar_free_time` ويحجز بـ `book_meeting` لو `can_book`، `ask_owner` للي ما يعرفه، `finish_conversation` يوقف). يبلغ المالك بعد كل رد؛ `contact_reply` يوصل جواب المالك؛ حد 20 رد بالساعة.
 - `tunnel.js` «طريق الماك» للمواقع السعودية (التأمين/الحكومية تحجب سيرفرنا لأنه برا السعودية): جسر الماك يفتح WebSocket خارج لـ `/phone-bridge/tunnel` (نفس رمز الجسر)، والسيرفر يشغّل بروكسي SOCKS5 داخلي على `agents:1080`. `web_open` يفتح `.sa` والمواقع المحفوظة في `web_mac_hosts` عن طريق الماك مباشرة، وأي موقع ينتهي وقته أو يرد 403/451 من السيرفر يعيده تلقائياً عن طريق الماك ويحفظه. الماك يرفض العناوين الداخلية ويقبل 80/443 فقط. يظهر في «حالة النظام».

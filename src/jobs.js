@@ -41,10 +41,10 @@ async function runOne() {
     progress: (pct, stage) => { last = { progress: Math.max(0, Math.min(100, pct)), stage: stage !== undefined ? stage : last.stage }; const k = Math.round(last.progress) + last.stage; if (stage !== undefined && k !== pushed) { pushed = k; db.q("UPDATE jobs SET progress=$2, stage=$3 WHERE id=$1 AND status='running'", [job.id, Math.round(last.progress), last.stage]).catch(() => {}); } }
   };
   try {
-    const result = await handlers[job.kind](job.payload || {}, ctx);
+    const result = await require('./als').run({ project: job.project_id }, () => handlers[job.kind](job.payload || {}, ctx));
     clearInterval(beat);
     await db.q("UPDATE jobs SET status='done', progress=100, stage='اكتمل', result=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, JSON.stringify(result || {})]);
-    await db.log('job', `✅ ${job.title}`);
+    await db.log('job', `✅ ${job.title}`); if (/^(video\.(auto|render)|design\.)/.test(job.kind)) require('./automations').emit('job', { title: job.title, project: job.project_id, kind: job.kind }, 'j' + job.id).catch(() => {});
   } catch (e) {
     clearInterval(beat);
     if (e instanceof Cancelled || e.cancelled || ac.signal.aborted) { await db.log('job', `⏹️ توقف: ${job.title}`); return true; } // الحالة غيّرها المالك

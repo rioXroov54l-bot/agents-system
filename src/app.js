@@ -138,6 +138,13 @@ app.post('/hook/:token', async (req, res) => {
   } catch (e) { res.status(500).type('text/plain; charset=utf-8').send('صار خطأ: ' + e.message.slice(0, 200)); }
 });
 
+// ---------- مشغّل الأتمتة من خدمة خارجية: رابط سري لكل أتمتة ----------
+const hookHits = new Map();
+app.post('/hook/a/:token', async (req, res) => {
+  const k = String(req.params.token), now = Date.now(), h = (hookHits.get(k) || []).filter(t => now - t < 6e4); if (hookHits.size > 500) hookHits.clear(); if (h.length >= 30) return res.status(429).json({ error: 'طلبات كثيرة' }); h.push(now); hookHits.set(k, h);
+  try { res.status(await require('./automations').hook(k, req.body || {}, req.get('idempotency-key') || req.get('x-github-delivery')) ? 202 : 404).json({}); } catch (e) { console.error('hook', e.message); res.status(500).json({}); }
+});
+
 // ---------- جسر جوال المالك (الماك ← السيرفر) — محمي برمز الجسر ----------
 require('./phone').mount(app);
 
@@ -150,7 +157,7 @@ function auth(req, res, next) {
   if (a.length === b.length && crypto.timingSafeEqual(a, b)) return next();
   res.set('WWW-Authenticate', 'Basic realm="dashboard"').status(401).send('مطلوب كلمة السر');
 }
-const PUBLIC = ['/manifest.json', '/apple-touch-icon.png', '/icon-512.png'];
+const PUBLIC = ['/manifest.json', '/apple-touch-icon.png', '/icon-512.png', '/sw.js'];
 app.use((req, res, next) => PUBLIC.includes(req.path) ? next() : auth(req, res, next));
 // ما نقبل أوامر من صفحة ثانية مفتوحة في نفس المتصفح (حماية CSRF، ومعاينة المواقع معزولة)
 app.use((req, res, next) => {
@@ -412,7 +419,7 @@ app.post('/api/admin/export', wrap(async (req, res) => {
 app.post('/api/bills/:id/pay', wrap(async (req, res) => res.json({ message: await T.pay_bill.handler({ id: Number(req.params.id), amount: req.body.amount }) })));
 app.post('/api/shortcut/rotate', wrap(async (_req, res) => { await db.setSetting('shortcut_token', crypto.randomBytes(18).toString('hex')); res.json({ url: `${C.PUBLIC_URL}/hook/${await shortcutToken()}` }); }));
 app.post('/api/settings', wrap(async (req, res) => {
-  const allowed = ['profile', 'budgets', 'autonomy', 'report_hour', 'morning_hour', 'weekly_review', 'company', 'notify_channel', 'reply_others', 'forward_others', 'watch_ack', 'groq_key', 'prayer_alerts', 'ai_mode', 'monthly_budget', 'ideas_auto', 'evo_auto'];
+  const allowed = ['profile', 'budgets', 'autonomy', 'report_hour', 'morning_hour', 'weekly_review', 'company', 'notify_channel', 'reply_others', 'forward_others', 'watch_ack', 'groq_key', 'prayer_alerts', 'ai_mode', 'monthly_budget', 'ideas_auto', 'evo_auto', 'hard_cap', 'agent_memory', 'learn_taste', 'insights_notify'];
   if (req.body.ai_mode !== undefined && !['economy', 'balanced', 'max'].includes(req.body.ai_mode)) return res.status(400).json({ error: 'وضع غير معروف' });
   if (req.body.monthly_budget !== undefined) req.body.monthly_budget = Math.max(0, Number(req.body.monthly_budget) || 0);
   for (const k of allowed) if (req.body[k] !== undefined) await db.setSetting(k, req.body[k]);
@@ -420,6 +427,7 @@ app.post('/api/settings', wrap(async (req, res) => {
   res.json({ message: '✅ انحفظت الإعدادات' });
 }));
 
+require('./api31')(app, wrap); // الأتمتة، المهارات، المزودون، الاكتشافات، الأعمال
 require('./api3')(app, wrap); // الاستوديو، التصميم، الأفكار، القيادة، التطوير
 
 async function start() {
@@ -429,7 +437,7 @@ async function start() {
   require('./tunnel').attach(server); // «طريق الماك» للمواقع السعودية (WebSocket من جسر الماك + بروكسي SOCKS داخلي للمتصفح)
   await ch.setupTelegramWebhook();
   (async () => { for (let i = 0; i < 20; i++) { try { await ch.evo('GET', '/'); break; } catch (_) { if (!ch.evoEnabled()) return; await new Promise(r => setTimeout(r, 15000)); } } await ch.setupEvolution(); })();
-  scheduler.start();
+  scheduler.start(); require('./automations').start(); require('./system').start();
   const missing = ['ANTHROPIC_API_KEY', 'DASHBOARD_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'N8N_WEBHOOK_URL', 'N8N_SECRET'].filter(k => !process.env[k]);
   if (missing.length) console.warn('⚠️ إعدادات ناقصة:', missing.join(', '));
 }

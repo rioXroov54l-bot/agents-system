@@ -1,0 +1,24 @@
+// مركز القرارات: خيارات × معايير موزونة. النموذج يقترح الدرجات والأسباب، والمجموع يحسبه الكود وأنت تغير الأوزان.
+const db = require('./db'), U = require('./util'), { T } = require('./tools'), { structured, S, str, num, int, bool, arr, en } = require('./ai');
+const get = async id => { const d = await db.one('SELECT * FROM decisions WHERE id=$1', [Number(id)]); if (!d) throw new Error('القرار غير موجود'); return d; };
+const cl = (v, a, b) => Math.max(a, Math.min(b, Number(v) || a));
+function rank(d) { const cs = d.criteria || [], W = cs.reduce((s, c) => s + c.weight, 0) || 1, res = (d.options || []).map((o, i) => ({ name: o.name, total: Math.round(cs.reduce((s, c, j) => s + c.weight * cl((o.scores || [])[j], 0, 10), 0) / W * 10) })).sort((a, b) => b.total - a.total);
+  // هل النتيجة هشة؟ نغير وزن كل معيار ونشوف إذا يتغير الفائز
+  const win = w => (d.options || []).map(o => ({ n: o.name, t: cs.reduce((s, c, j) => s + w[j] * cl((o.scores || [])[j], 0, 10), 0) })).sort((a, b) => b.t - a.t)[0], flips = []; for (const [j, c] of cs.entries()) for (const k of [.5, 2]) { const w = cs.map((x, i) => i === j ? x.weight * k : x.weight), x = win(w); if (res[0] && x && x.n !== res[0].name) { flips.push(`لو صار «${c.name}» ${k > 1 ? 'أهم بالضعف' : 'أقل أهمية بالنص'} يفوز «${x.n}»`); break; } } return { ranking: res, flips }; }
+async function create({ question, context }) {
+  if (!String(question || '').trim()) throw new Error('اكتب القرار'); const r = await structured({ agent: 'planner', maxTokens: 5000, search: 4, system: 'أنت مستشار قرارات صريح. تفكك القرار لخيارات ومعايير، وتعطي كل خيار درجة 0-10 لكل معيار مع سبب قصير. أضف خياراً ما ذكره المالك إذا كان معقولاً. ابحث إذا احتجت حقائق متغيرة. القرارات الطبية والقانونية والاستثمارية: معلومات فقط مع التوصية بمختص.', content: `القرار: ${question}\n${context ? 'التفاصيل: ' + context : ''}`,
+    schema: S({ criteria: arr(S({ name: str(), weight: int('1-5'), why: str() }), '3-6 معايير'), options: arr(S({ name: str(), scores: arr(num('0-10 بترتيب المعايير')), pros: arr(str()), cons: arr(str()), worst_case: str(), reversible: bool('هل يقدر يتراجع بسهولة') }), '2-5 خيارات'), assumptions: arr(str('افتراض لو طلع غلط يتغير القرار وكيف يتأكد منه')), advice: str('توصية من 3 أسطر'), experiment: str('تجربة صغيرة قبل الالتزام') }) });
+  if (!Array.isArray(r.criteria) || !Array.isArray(r.options)) throw new Error('ما اكتمل التحليل، جرب مرة ثانية'); r.criteria = r.criteria.slice(0, 6).map(c => ({ ...c, weight: Math.round(cl(c.weight, 1, 5)) })); r.options = r.options.slice(0, 5).map(o => ({ ...o, scores: r.criteria.map((_, i) => cl((o.scores || [])[i], 0, 10)), pros: o.pros || [], cons: o.cons || [] })); r.assumptions = r.assumptions || []; if (r.options.length < 2) throw new Error('ما طلعت خيارات كافية، وضح القرار أكثر');
+  return db.one('INSERT INTO decisions (question, context, data) VALUES ($1,$2,$3) RETURNING *', [question.slice(0, 500), context || null, JSON.stringify(r)]);
+}
+async function update(id, b) {
+  const d = await get(id), data = d.data; if (Array.isArray(b.weights)) data.criteria.forEach((c, i) => { if (b.weights[i] !== undefined) c.weight = Math.round(cl(b.weights[i], 0, 5)); });
+  if (Array.isArray(b.scores)) data.options.forEach((o, i) => { if (Array.isArray(b.scores[i])) o.scores = data.criteria.map((_, j) => cl(b.scores[i][j], 0, 10)); });
+  const ch = b.chosen !== undefined && data.options.some(o => o.name === b.chosen) ? b.chosen : d.chosen; const days = cl(b.review_days ?? 30, 1, 365);
+  return db.one("UPDATE decisions SET data=$2, chosen=$3, status=CASE WHEN $3::text IS NOT NULL THEN 'decided' ELSE status END, review_at=CASE WHEN $3::text IS NOT NULL AND review_at IS NULL THEN now() + ($4 || ' days')::interval ELSE review_at END, outcome=coalesce($5,outcome), updated_at=now() WHERE id=$1 RETURNING *", [d.id, JSON.stringify(data), ch || null, days, b.outcome ? String(b.outcome).slice(0, 2000) : null]);
+}
+const def = (name, description, input_schema, handler) => { T[name] = { name, description, input_schema, handler }; };
+def('decision_create', 'يفكك قرار للمالك: خيارات ومعايير موزونة ودرجات وتوصية، وينحفظ في مركز القرارات.', S({ question: str(), context: str() }, ['question']), async a => { const d = await create(a); return { id: d.id, ...rank(d.data), advice: d.data.advice, experiment: d.data.experiment, assumptions: d.data.assumptions }; });
+def('decision_choose', 'سجّل وش قرر المالك أو نتيجة القرار بعد فترة.', S({ id: int(), chosen: str('اسم الخيار بالضبط'), outcome: str() }, ['id']), async a => { const d = await update(a.id, a); return { status: d.status, chosen: d.chosen, review_at: d.review_at && U.fmt(d.review_at) }; });
+def('decision_list', 'قرارات المالك.', S({}, []), async () => db.many('SELECT id, question, status, chosen, outcome FROM decisions ORDER BY id DESC LIMIT 20'));
+module.exports = { get, create, update, rank };

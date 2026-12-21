@@ -49,6 +49,10 @@ async function tick() {
     require('./ideas').tick(s).catch(e => { console.error('ideas', e.message); db.log('error', '💡 الأفكار اليومية: ' + e.message.slice(0, 200)); });
     require('./evolution').tick(s).catch(e => console.error('evo', e.message));
 
+    require('./automations').schedule().catch(e => console.error('auto sched', e.message));
+    require('./insights').tick().catch(e => console.error('insights', e.message));
+    require('./backup').tick(s).catch(e => console.error('backup', e.message));
+
     // 0-ج) متابعة أسعار وتوفر المنتجات
     await require('./pricewatch').tick().catch(e => console.error('pricewatch', e.message));
 

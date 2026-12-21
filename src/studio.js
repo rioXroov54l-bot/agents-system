@@ -9,7 +9,7 @@ const { structured, S, str, num, int, bool, arr, en } = require('./ai');
 const ROOT = path.resolve(C.DATA_DIR, 'studio');
 const full = rel => { const p = path.resolve(ROOT, rel); if (!p.startsWith(ROOT + path.sep)) throw new Error('مسار غير صالح'); return p; };
 const EXT = { mp4: 'video', mov: 'video', m4v: 'video', webm: 'video', mkv: 'video', avi: 'video', '3gp': 'video', jpg: 'image', jpeg: 'image', png: 'image', webp: 'image', heic: 'image', mp3: 'audio', wav: 'audio', m4a: 'audio', aac: 'audio', ogg: 'audio', flac: 'audio', opus: 'audio', oga: 'audio' };
-const MIME = { mp4: 'video/mp4', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', svg: 'image/svg+xml', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8', json: 'application/json', txt: 'text/plain; charset=utf-8' };
+const MIME = { mp4: 'video/mp4', glb: 'model/gltf-binary', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', svg: 'image/svg+xml', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8', json: 'application/json', txt: 'text/plain; charset=utf-8' };
 const safeName = n => String(n || 'file').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').slice(0, 120);
 const touch = id => db.q('UPDATE st_projects SET updated_at=now() WHERE id=$1', [id]);
 
@@ -33,7 +33,7 @@ async function addAsset({ projectId = null, brandId = null, name, stream, buf, m
     if (!size) throw new Error('الملف فاضي'); const sha = h.digest('hex'), dup = projectId && await db.one('SELECT id FROM st_assets WHERE project_id=$1 AND sha=$2', [projectId, sha]); if (dup) { await fsp.unlink(file); return { ...(await db.one('SELECT * FROM st_assets WHERE id=$1', [dup.id])), duplicate: true }; }
     const info = await ff.probe(file).catch(() => { throw new Error('الملف تالف أو مو فيديو/صورة/صوت صحيح'); }); const kind = info.image || EXT[ext] === 'image' ? 'image' : info.video ? 'video' : info.audio ? 'audio' : null; if (!kind) throw new Error('ما لقيت صورة ولا صوت داخل الملف');
     const a = await db.one("INSERT INTO st_assets (project_id, brand_id, kind, name, path, mime, size, duration, info, sha, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'uploaded') RETURNING *", [projectId, brandId, kind, safeName(name), rel, MIME[ext] || mime || `${kind}/${ext}`, size, kind === 'image' ? 0 : info.duration, JSON.stringify(info), sha]);
-    if (projectId) await touch(projectId); return a;
+    if (projectId) { await touch(projectId); if (!/^(automation)$/.test((await project(projectId)).source || '')) require('./automations').emit('media', { project: projectId, name: a.name, kind: a.kind, asset: a.id }, 'a' + a.id).catch(() => {}); } return a;
   } catch (e) { await fsp.unlink(file).catch(() => {}); throw e; }
 }
 
@@ -91,7 +91,7 @@ async function toPlan(r, p, assets, { aspect, base = {} }) {
 }
 async function aiPlan(p, assets, { style, duration, aspect, instructions }) {
   const b = p.brand_id ? await B.get(p.brand_id) : null;
-  const r = await structured({ agent: 'video', maxTokens: 9000, system: DIRECTOR, schema: PLAN, content: `المشروع: ${p.title}\n${p.brief ? 'الفكرة: ' + p.brief + '\n' : ''}${b ? B.context(b) + '\n' : ''}المطلوب: ${duration} ثانية بالضبط (شاملة بطاقة النهاية)، مقاس ${aspect}${style ? `، ستايل ${style}` : '، اختر أنت أفضل ستايل للمادة'}.\n${instructions ? 'تعليمات المالك: ' + instructions + '\n' : ''}\nاللقطات المتاحة:\n${shotList(assets)}` });
+  const r = await structured({ agent: 'video', maxTokens: 9000, system: DIRECTOR, schema: PLAN, content: `المشروع: ${p.title}\n${p.brief ? 'الفكرة: ' + p.brief + '\n' : ''}${b ? B.context(b) + '\n' : ''}${style ? '' : await require('./taste').hint(['video_style', 'video_look'], Object.fromEntries(Object.entries(P.STYLES).map(([k, s]) => [k, s.name])))}\nالمطلوب: ${duration} ثانية بالضبط (شاملة بطاقة النهاية)، مقاس ${aspect}${style ? `، ستايل ${style}` : '، اختر أنت أفضل ستايل للمادة'}.\n${instructions ? 'تعليمات المالك: ' + instructions + '\n' : ''}\nاللقطات المتاحة:\n${shotList(assets)}` });
   const out = await toPlan(r, p, assets, { aspect }); out.explain = r.explain;
   // ضبط المدة بالضبط: نمط/نقص المدد بنفس النسبة بدل ما نطلع بمدة غلط
   const o = out.plan.outro ? out.plan.outro.dur : 0, body = out.plan.duration - o, want = duration - o; if (Math.abs(out.plan.duration - duration) > .25 && body > 0 && want > 1) { const k = want / body; const re = P.normalize({ ...out.plan, clips: out.plan.clips.map(c => ({ ...c, dur: c.dur * k })), texts: out.plan.texts.map(t => ({ ...t, start: t.start * k, end: t.end * k })) }, assets); out.plan = re.plan; out.notes.push(...re.notes); }

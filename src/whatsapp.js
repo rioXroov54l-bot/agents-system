@@ -189,6 +189,7 @@ async function handleEvolution(body) {
         ? `📩 **رد من ${who}** (${num})${watched.note ? '\n📝 ' + watched.note : ''}\n\n${what}\n\n💡 تبيني أرد عليه وأكمل معه بنفسي؟ قل: «رد عليه على أي شي يحتاجه»`
         : `📨 **رسالة لرقم السكرتير من ${who}** (${num})\n\n${what}\n\n(ما رديت عليه. قل لي «رد عليه ...» إذا تبي أرد)`;
       await appendConversation(num, msg.pushName, 'customer', what).catch(() => {});
+      require('./automations').emit('message', { name: who, phone: num, text: parsed.text || heard || '' }, msg.key && msg.key.id).catch(() => {});
       if (watched) await W.update(num, { last_in: new Date().toISOString() }).catch(() => {});
       // اللي راسلناهم: نرد عليهم بشكر مهذب (مرة لكل رسالة نرسلها لهم، أو كل 3 ساعات) ونبلغهم إن ردهم بيوصل
       let ack = '';

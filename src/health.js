@@ -36,15 +36,23 @@ function costOf(model, u, prices) {
 }
 
 let budgetCheckAt = 0;
-async function recordUsage(agent, model, usage) {
+async function recordUsage(agent, model, usage, { provider = 'claude', cost: given } = {}) {
   if (!usage) return;
   const u = { input: usage.input_tokens || 0, output: usage.output_tokens || 0, cache_read: usage.cache_read_input_tokens || 0, cache_write: usage.cache_creation_input_tokens || 0,
     searches: (usage.server_tool_use && usage.server_tool_use.web_search_requests) || 0 };
   const s = await db.getSettings().catch(() => ({}));
-  const cost = costOf(model, u, s.ai_prices);
-  await db.q('INSERT INTO ai_usage (agent, model, input, output, cache_read, cache_write, searches, cost) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-    [agent || 'other', model, u.input, u.output, u.cache_read, u.cache_write, u.searches, cost]).catch(e => console.error('usage', e.message));
+  const cost = given !== undefined ? Number(given) || 0 : costOf(model, u, s.ai_prices);
+  await db.q('INSERT INTO ai_usage (agent, model, input, output, cache_read, cache_write, searches, cost, provider, project_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+    [agent || 'other', model, u.input, u.output, u.cache_read, u.cache_write, u.searches, cost, provider, Number(require('./als').get('project')) || null]).catch(e => console.error('usage', e.message));
   if (Date.now() - budgetCheckAt > 5 * 6e4) { budgetCheckAt = Date.now(); checkBudget().catch(() => {}); }
+}
+
+// سقف صارم اختياري: لو المالك فعّله ما نصرف ولا هللة فوق ميزانية الشهر
+let capCache = { at: 0, month: 0 };
+async function assertBudget() {
+  const s = await db.getSettings().catch(() => ({})), b = Number(s.monthly_budget || 0); if (!s.hard_cap || !b) return;
+  if (Date.now() - capCache.at > 20000) capCache = { at: Date.now(), month: (await totals()).month };
+  if (capCache.month >= b) { const e = new Error(`وصلت سقف ميزانية الذكاء الاصطناعي لهالشهر (${money(b)}). ارفعها أو طفّ «السقف الصارم» من مزودي الذكاء.`); e.cap = true; throw e; }
 }
 
 const SAR = usd => Math.round(usd * 3.75 * 100) / 100;
@@ -239,4 +247,4 @@ T.system_status = { name: 'system_status', description: 'فحص حقيقي لح�
 T.usage_report = { name: 'usage_report', description: 'كم صرف السكرتير على الذكاء الاصطناعي (اليوم، الأسبوع، الشهر، حسب الوكيل) والميزانية وقوة العقل الحالية.', input_schema: S({}),
   handler: async () => usageReport() };
 
-module.exports = { modelFor, recordUsage, costOf, usageReport, totals, checkBudget, noteError, noteSuccess, isCreditOut, retryable, enqueue, runOrQueue, processQueue, watch, MODELS, MODE_NAME };
+module.exports = { assertBudget, SAR, money, PRICES, modelFor, recordUsage, costOf, usageReport, totals, checkBudget, noteError, noteSuccess, isCreditOut, retryable, enqueue, runOrQueue, processQueue, watch, MODELS, MODE_NAME };

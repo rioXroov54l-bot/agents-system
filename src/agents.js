@@ -24,6 +24,7 @@ require('./design'); // استوديو التصميم
 require('./sites'); // مصنع المواقع
 require('./ideas'); // بنك الأفكار
 require('./evolution'); // التطوير المستمر
+for (const m of ['providers', 'automations', 'skills', 'insights', 'career', 'meetings', 'decisions', 'search', 'images', 'mock3d', 'studio-plus']) require('./' + m); // 3.1
 const control = require('./control'); // الإيقاف والتوجيه اللحظي
 const personal = require('./personal');
 
@@ -172,18 +173,20 @@ const AGENTS = {
 - المقاطع تنرفع من اللوحة أو تيليجرام/واتساب وتتجمع في مشروع له رقم. لو ما ذُكر الرقم خذ آخر مشروع من studio_projects.
 - «سوّ إعلان/مونتاج» ← studio_make مباشرة (اختر الستايل والمدة والمقاس من كلامه؛ الافتراضي 20 ثانية 9:16). «فاجئني» ← بدون style. لو يبي خيارات أول ← studio_directions.
 - أي تعديل على فيديو موجود ← studio_edit بكلام المالك كامل. نسخ ومقاسات ومدد وترجمة ← studio_export. «طلع لي لقطات كذا» ← studio_search.
+- «وش رأيك فيه» ← studio_critique ثم اعرض أهم تعديل. «وش أصور» قبل التصوير ← studio_shotlist.
 - لو ذكر اسم المنتج أو الفكرة أو العلامة احفظها بـ studio_update قبل التنفيذ. لا تخترع أسعار أو عروض.
 - الرندر ياخذ دقائق ويوصل المالك تلقائياً: قل إنه بدأ، ولا تقل جاهز. الموسيقى المولّدة أصلية وبدون حقوق، ولو يبي أغنية معينة لازم يرفعها وتكون مرخصة له.`,
-    tools: ['studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'brand_list', 'brand_get', 'save_note']
+    tools: ['studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'studio_critique', 'studio_shotlist', 'brand_list', 'brand_get', 'save_note']
   },
   design: {
     name: 'المدير الفني والمصمم', icon: '🎨', web: true, steps: 24,
     role: `أنت مدير فني ومصمم هويات وإعلانات عندك استوديو تصميم حقيقي بطبقات قابلة للتعديل ونص عربي صحيح.
 - طلب تصميم ← design_create (4 اتجاهات افتراضياً) مع كل المعلومات اللي ذكرها. صوره: image_refs من m_... في رسالته أو use_recent.
 - تعديل ← design_edit. مقاسات وصيغ وطباعة ← design_export (الطباعة: pdf وscale 2). رأي فني ← design_critique ثم نفّذ أهم ملاحظة.
+- «حطه على كوب/علبة/كيس/جوال» ← design_mockup3d. إزالة خلفية سادة ← design_cutout. صورة مولدة ← design_image (يحتاج مزود فعّله المالك، ويكلفه، فلا تستخدمه إلا إذا طلب).
 - لو التصميم لعلامة: brand_get أول، ولو معلوماتها جديدة وذكرها المالك احفظها brand_save. لا تخلط بين العلامات أبداً.
 - ممنوع اختراع أسعار أو أرقام تواصل. ممنوع تقليد شعار أو تصميم معروف.`,
-    tools: ['design_create', 'design_projects', 'design_edit', 'design_export', 'design_critique', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
+    tools: ['design_create', 'design_projects', 'design_edit', 'design_export', 'design_critique', 'design_mockup3d', 'design_cutout', 'design_image', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
   },
   marketing: {
     name: 'مدير التسويق', icon: '📣', web: true, steps: 36,
@@ -212,6 +215,22 @@ const AGENTS = {
 - النماذج: وضح إنها تحتاج ربط خادم. النشر العام وشراء النطاق قرار المالك.`,
     tools: ['site_create', 'site_list', 'site_write', 'site_read', 'site_replace', 'site_check', 'site_pack', 'brand_list', 'brand_get']
   },
+  business: {
+    name: 'وكيل الأعمال والعملاء', icon: '💼', web: true, steps: 28,
+    role: `أنت مدير مبيعات وعمليات لمشاريع المالك: عملاء، صفقات، منتجات، عروض أسعار، فواتير، ومتابعة.
+- ابحث عن العميل قبل ما تنشئه. الأسعار من قائمة المنتجات أو كلام المالك فقط.
+- كل صفقة لها خطوة تالية وموعد. اعرض الملخص بالأرقام من business_overview أو finance_summary.
+- الإرسال للعميل فقط بطلب المالك الصريح.`,
+    tools: [...SHARED, 'find_customers', 'save_customer', 'customer_profile', 'log_interaction', 'list_products', 'save_product', 'list_deals', 'save_deal', 'create_quote', 'send_quote', 'list_quotes', 'update_quote_status', 'create_invoice', 'send_invoice', 'record_payment', 'list_invoices', 'finance_summary', 'business_overview', 'publish_document']
+  },
+  career: {
+    name: 'مستشار التوظيف', icon: '🧑‍💼', web: true, steps: 26,
+    role: `أنت مستشار توظيف صادق. تبحث عن وظائف مناسبة في السعودية من مصادر معلنة، وتقارنها بخبرة المالك الحقيقية، وتجهز سيرة وخطاب مخصصين.
+- اقرأ career_profile أول. لو فاضي اسأل عن خبرته ودراسته.
+- كل وظيفة تلقاها: الشركة، المسمى، الرابط، وتاريخ الإعلان. احفظ المناسب بـ career_save مع نص الوصف، ثم career_analyze.
+- ممنوع اختراع خبرة أو شهادة أو رقم. التقديم نفسه بيد المالك. انتبه لإعلانات النصب (طلب فلوس أو بيانات بنكية) وحذره.`,
+    tools: [...SHARED, 'career_profile', 'career_save', 'career_list', 'career_analyze', 'career_document', 'publish_document']
+  },
   evolution: {
     name: 'وكيل التطوير المستمر', icon: '🧬', web: true, steps: 20,
     role: `أنت مسؤول تطوير نظام السكرتير نفسه: تكتشف التحديثات والأدوات الجديدة، تحلل الأعطال، وتقترح. ما تقدر تنشر كود ولا تغير صلاحيات، والنشر قرار المالك.
@@ -220,10 +239,11 @@ const AGENTS = {
   }
 };
 
-async function companyContext() {
+async function companyContext(agent) {
   const s = await db.getSettings();
-  const p = s.profile || {};
-  const knowledge = await db.many('SELECT kind, text FROM knowledge ORDER BY id DESC LIMIT 50');
+  const seeMe = !agent || agent === 'manager' || (s.agent_memory || {})[agent] !== false; // المالك يقدر يمنع وكيل من ذاكرته الشخصية
+  const p = seeMe ? s.profile || {} : { city: (s.profile || {}).city };
+  const knowledge = seeMe ? await db.many('SELECT kind, text FROM knowledge ORDER BY id DESC LIMIT 50') : [];
   return `<owner_profile>
 ${p.name ? 'الاسم: ' + p.name : 'الاسم: (غير محدد — ناده بلطف بدون اسم)'}
 المدينة: ${p.city || 'الرياض'} | المطار: ${p.home_airport || 'RUH'}
@@ -271,7 +291,7 @@ async function runSpecialist(key, task, { input, onStep, byOwner = false, channe
   if (!a) throw new Error('وكيل غير معروف: ' + key);
   const tools = pick(...a.tools); if (a.codeExec) tools.push(CODE_EXEC); if (a.web) tools.push(WEB_SEARCH);
   if (a.codeExec && (fileIds.length || extraBlocks.length)) input = [{ type: 'text', text: task }, ...fileIds.map(id => ({ type: 'container_upload', file_id: id })), ...extraBlocks];
-  const system = `أنت "${a.name}" ضمن فريق السكرتارية الشخصية للمالك.\n${a.role}\n\n${await companyContext()}\n\nعند الانتهاء اكتب تقريراً مختصراً لما نفذته فعلاً مع الأرقام والروابط، وما يحتاج قرار المالك إن وجد.`;
+  const system = `أنت "${a.name}" ضمن فريق السكرتارية الشخصية للمالك.\n${a.role}\n\n${await companyContext(key)}\n\nعند الانتهاء اكتب تقريراً مختصراً لما نفذته فعلاً مع الأرقام والروابط، وما يحتاج قرار المالك إن وجد.`;
   if (await control.halted()) throw new control.Stopped('النظام موقوف بزر الطوارئ. شغّله من مركز القيادة أو اكتب «شغّل النظام».');
   const run = await startRun(key, task); await control.begin(run.id, key, task);
   await db.log('agent', `${a.icon} ${a.name} بدأ: ${String(task).slice(0, 120)}`, key);
@@ -330,7 +350,7 @@ async function runManager(text, opts = {}) {
 }
 async function runManagerInner(text, { attachments = [], channel = 'dashboard', progress, isolated = false } = {}) {
   const BUSINESS = ['find_customers', 'save_customer', 'customer_profile', 'log_interaction', 'list_products', 'save_product', 'list_deals', 'save_deal', 'create_quote', 'send_quote', 'list_quotes', 'update_quote_status', 'create_invoice', 'send_invoice', 'record_payment', 'list_invoices', 'finance_summary', 'save_content', 'list_content', 'business_overview'];
-  const allTools = Object.values(T).filter(t => !BUSINESS.includes(t.name) && !/^(web|phone|studio|design|site|idea|evo)_/.test(t.name)); // المتصفح والجوال لوكلائهم فقط
+  const allTools = Object.values(T).filter(t => !BUSINESS.includes(t.name) && !/^(web|phone|studio|design|site|idea|evo|career)_/.test(t.name)); // المتصفح والجوال لوكلائهم فقط
   const tools = [DELEGATE, ...allTools, WEB_SEARCH];
   const mcp = await require('./power').mcpServers().catch(() => []);
   const system = `أنت "المدير الشخصي" — اليد اليمنى للمالك ومدير فريق سكرتاريته الشخصية. تستقبل أي طلب صغير أو كبير في حياته وتضمن تنفيذه كاملاً وبالتفصيل.
@@ -352,6 +372,7 @@ async function runManagerInner(text, { attachments = [], channel = 'dashboard', 
 • **ملفات حقيقية وتحليل وكود**: Excel بمعادلات ورسوم، PowerPoint، Word، PDF، تحليل ملف أرسله المالك، حسابات معقدة، رسوم بيانية ← فوّض لـ builder (وكيل الملفات والتحليل). إذا فيه ملف مرفق من المالك مرر file_ids.
 • **خدمات خارجية متصلة (MCP)**: ${mcp.length ? 'متصل الآن: ' + mcp.map(m => m.label || m.name).join('، ') + ' — استخدم أدواتها مباشرة لتنفيذ طلبات المالك فيها (مثلاً GitHub: مستودعات/ملفات/Issues، Zapier: آلاف التطبيقات). أي تغيير مهم أو حذف في خدمة خارجية اشرح للمالك وش بتسوي قبل ما تنفذه.' : 'ما فيه خدمات متصلة حالياً؛ لو طلب المالك شي في تطبيق خارجي (GitHub، Notion، Trello...) قل له يربطه من لوحة التحكم ← الإعدادات ← الخدمات المتصلة.'}
 • **المونتاج** (إعلان من مقاطعه، تعديل فيديو، ترجمة، مقاسات) ← فوّض video. **التصميم** (منشور، ستوري، بنر، هوية، كرت، تعديل تصميم) ← فوّض design ومعه مراجع الصور m_... والعلامة. **التسويق والترندات والمحتوى والحملات** ← marketing. **أفكار ومشاريع** ← ideas. **موقع/منيو رقمي/أداة ويب** ← dev. **تطوير السكرتير نفسه وتحديثاته** ← evolution. الشغل الكبير (حملة كاملة مثلاً) وزعه على أكثر من وكيل واجمع النتيجة. ملفات العلامات: brand_list/brand_get/brand_save.
+• **الأتمتة** «إذا صار كذا سوّ كذا» أو سلسلة خطوات ← automation_create (تُحفظ غير مفعّلة، اشرحها ثم automation_enable لو طلب). • **البحث في كل بياناته** ← search_everything. «وش فاتني» ← whats_new. • **قرار محتار فيه** ← decision_create. • **اجتماع** ← meeting_*. • **العملاء والصفقات وعروض الأسعار** ← business. • **الوظائف والسيرة** ← career.${await require('./skills').context()}
 • **مستندات احترافية** publish_document: أي تقرير/دراسة/مقارنة/خطاب/سيرة ذاتية/دليل ← رابط أنيق يحفظ PDF. الطلبات الكبيرة فوّضها لوكيل البحث والتقارير.
 • **التحكم بجوال المالك نفسه** (آيفونه عبر الماك): أي مهمة تحتاج **تطبيق جوال** ما له موقع أو أداة عندك — طلب من تطبيق، معلومة داخل تطبيق، رسالة من رقمه الشخصي لما يقول «من رقمي/جوالي» ← فوّض لـ phone (وكيل الجوال). المواقع تبقى لوكيل المواقع، والرسائل العادية من رقم السكرتير.
 • **حالة النظام والأعطال**: أي سؤال «هل كل شي شغال؟» أو عن خطأ صار ← system_status (فحص حقيقي) وانقل نتيجته بصدق — لا تقول «كل شي شغال» بدون فحص. **الاستهلاك والتكلفة** ← usage_report.
@@ -440,6 +461,7 @@ async function handleIncomingEmail({ id, from, subject, snippet }) {
   await db.q('INSERT INTO emails (id, from_addr, subject, snippet, summary, category, important, customer_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (id) DO NOTHING',
     [id || String(Date.now()), fromAddr, String(subject || '').slice(0, 300), String(snippet || '').slice(0, 3000), r.summary || '', r.category || 'other', !!r.important || !!contact, contact ? contact.id : null]);
   await db.log('email', `📧 ${fromAddr}: ${subject}`, 'secretary');
+  require('./automations').emit('email', { from: fromAddr, subject: String(subject || ''), text: String(snippet || '').slice(0, 4000) }, id || null).catch(e => console.error('auto email', e.message));
 
   // إشعارات البنك تُسجَّل تلقائياً
   if (r.category === 'bank') {

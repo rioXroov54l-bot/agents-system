@@ -66,4 +66,4 @@ async function containsSecret(text) {
   return (await secrets()).some(v => t.includes(v));
 }
 
-module.exports = { save, get, list, remove, containsSecret };
+module.exports = { enc, dec, save, get, list, remove, containsSecret };

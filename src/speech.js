@@ -1,10 +1,10 @@
 // تفريغ كلام المقاطع مع توقيت كل كلمة (للترجمة على الفيديو): Whisper المحلي أو Groq إذا له مفتاح
 const fs = require('fs/promises'), os = require('os'), path = require('path'), crypto = require('crypto');
 const ff = require('./ff'), db = require('./db');
-async function transcribeFile(file, { signal } = {}) {
+async function transcribeFile(file, { signal, start = 0, dur = 1200 } = {}) {
   const tmp = path.join(os.tmpdir(), 'sp_' + crypto.randomBytes(6).toString('hex') + '.mp3');
   try {
-    await ff.run(['-i', file, '-vn', '-ac', '1', '-ar', '16000', '-af', 'highpass=f=80,loudnorm=I=-18', '-b:a', '48k', '-t', '1200', tmp], { signal });
+    await ff.run([...(start ? ['-ss', String(start)] : []), '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-af', 'highpass=f=80,loudnorm=I=-18', '-b:a', '48k', '-t', String(dur), tmp], { signal });
     const buf = await fs.readFile(tmp), blob = new Blob([buf], { type: 'audio/mpeg' }), s = await db.getSettings().catch(() => ({})), groq = process.env.GROQ_API_KEY || s.groq_key; let d = null, err;
     if (groq) { const fd = new FormData(); fd.append('file', blob, 'a.mp3'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('response_format', 'verbose_json'); fd.append('timestamp_granularities[]', 'word'); fd.append('timestamp_granularities[]', 'segment'); const r = await fetch(process.env.GROQ_STT_URL || 'https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + groq }, body: fd, signal: AbortSignal.timeout(120000) }).catch(e => { err = e; }); if (r && r.ok) d = await r.json(); }
     const base = (process.env.WHISPER_URL || '').replace(/\/$/, '');
