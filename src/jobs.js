@@ -7,7 +7,11 @@ const handlers = {};
 const register = (kind, fn) => { handlers[kind] = fn; };
 const HEARTBEAT = 3000, STALE_S = 45, MAX_ATTEMPTS = 3;
 
-async function enqueue(kind, title, { projectId = null, payload = {}, channel = null, dedupe = null } = {}) {
+async function enqueue(kind, title, o = {}) {
+  const als = require('./als'), room = als.get('room'); if (!room) return enqueue0(kind, title, o); // عمل طلبه المجلس: نربطه بالاجتماع عشان نعرض نتيجته ونحسب تكلفته
+  const j = await enqueue0(kind, title, { ...o, payload: { ...(o.payload || {}), _room: Number(room) } }); await require('./board/work').link('job', j.id, title).catch(() => {}); return j;
+}
+async function enqueue0(kind, title, { projectId = null, payload = {}, channel = null, dedupe = null } = {}) {
   if (dedupe) { const ex = await db.one("SELECT * FROM jobs WHERE dedupe=$1 AND status IN ('queued','running','paused')", [dedupe]); if (ex) return ex; }
   return db.one('INSERT INTO jobs (kind, title, project_id, payload, channel, dedupe) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [kind, String(title).slice(0, 200), projectId, JSON.stringify(payload), channel, dedupe]);
 }
@@ -41,7 +45,7 @@ async function runOne() {
     progress: (pct, stage) => { last = { progress: Math.max(0, Math.min(100, pct)), stage: stage !== undefined ? stage : last.stage }; const k = Math.round(last.progress) + last.stage; if (stage !== undefined && k !== pushed) { pushed = k; db.q("UPDATE jobs SET progress=$2, stage=$3 WHERE id=$1 AND status='running'", [job.id, Math.round(last.progress), last.stage]).catch(() => {}); } }
   };
   try {
-    const result = await require('./als').run({ project: job.project_id }, () => handlers[job.kind](job.payload || {}, ctx));
+    const result = await require('./als').run({ project: job.project_id, room: (job.payload || {})._room }, () => handlers[job.kind](job.payload || {}, ctx));
     clearInterval(beat);
     await db.q("UPDATE jobs SET status='done', progress=100, stage='اكتمل', result=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, JSON.stringify(result || {})]);
     await db.log('job', `✅ ${job.title}`); if (/^(video\.(auto|render)|design\.)/.test(job.kind)) require('./automations').emit('job', { title: job.title, project: job.project_id, kind: job.kind }, 'j' + job.id).catch(() => {});

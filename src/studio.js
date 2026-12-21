@@ -16,7 +16,7 @@ const touch = id => db.q('UPDATE st_projects SET updated_at=now() WHERE id=$1', 
 // ---------- مشاريع ومقاطع ----------
 async function createProject({ kind = 'video', title, brand, brief, source = 'dashboard', data = {} }) {
   const b = brand ? await B.get(brand) : null; if (brand && !b) throw new Error('ما لقيت العلامة: ' + brand);
-  return db.one('INSERT INTO st_projects (kind, title, brand_id, brief, source, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [kind, String(title || 'مشروع جديد').slice(0, 150), b ? b.id : null, brief || null, source, JSON.stringify(data)]);
+  const p = await db.one('INSERT INTO st_projects (kind, title, brand_id, brief, source, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [kind, String(title || 'مشروع جديد').slice(0, 150), b ? b.id : null, brief || null, source, JSON.stringify(data)]); if (require('./als').get('room')) await require('./board/work').link('project', p.id, p.title).catch(() => {}); return p;
 }
 const project = async id => { const p = await db.one('SELECT * FROM st_projects WHERE id=$1', [Number(id)]); if (!p) throw new Error('المشروع غير موجود'); return p; };
 async function assetsOf(p, { ready = false } = {}) {

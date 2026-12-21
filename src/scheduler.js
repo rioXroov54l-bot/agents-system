@@ -50,6 +50,7 @@ async function tick() {
     require('./evolution').tick(s).catch(e => console.error('evo', e.message));
 
     require('./automations').schedule().catch(e => console.error('auto sched', e.message));
+    require('./board').tick().catch(e => console.error('board', e.message));
     require('./insights').tick().catch(e => console.error('insights', e.message));
     require('./backup').tick(s).catch(e => console.error('backup', e.message));
 

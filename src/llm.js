@@ -62,6 +62,29 @@ async function rawClaude({ system, messages, tools, model = C.MODEL, maxTokens =
   throw lastErr;
 }
 
+// بث لحظي للمجلس: onText يوصله الكلام أول بأول، وsignal يوقفه فوراً لما المالك يقاطع. يرجع { text, tools, usage, stopped }
+async function streamClaude({ system, messages, tools, model = C.MODEL, maxTokens = 700, tag = 'board' }, onText, signal) {
+  const H = require('./health'), P = require('./providers'); await H.assertBudget(); const flat = d => { const text = textOf(d.content); if (text && !(signal && signal.aborted)) onText(text); return { text, tools: (d.content || []).filter(b => b.type === 'tool_use').map(b => ({ name: b.name, input: b.input })), usage: d.usage }; };
+  const alt = await P.routeFor(tag).catch(() => null); if (alt) return flat(await P.call(alt, { system, messages, tools, maxTokens, tag }));
+  const body = { model, max_tokens: maxTokens, stream: true, messages, ...(system ? { system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] } : {}), ...(tools && tools.length ? { tools } : {}) }; let text = '', err;
+  for (let i = 0; i < 3; i++) {
+    const t = AbortSignal.timeout(90000), sig = signal ? AbortSignal.any([signal, t]) : t, use = { input_tokens: 0, output_tokens: 0 }, blocks = {}; let started = false;
+    try {
+      const r = await fetch((process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', signal: sig, headers: { 'x-api-key': C.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); const e = new Error('Claude ' + r.status + ': ' + JSON.stringify(d).slice(0, 300)); e.status = r.status; throw e; }
+      const dec = new TextDecoder(); let buf = '';
+      const ev = d => { if (d.type === 'message_start') { Object.assign(use, d.message.usage || {}); started = true; } else if (d.type === 'content_block_start') blocks[d.index] = { ...d.content_block, json: '' }; else if (d.type === 'content_block_delta') { if (d.delta.type === 'text_delta') { text += d.delta.text; onText(d.delta.text); } else if (d.delta.type === 'input_json_delta') blocks[d.index].json += d.delta.partial_json; } else if (d.type === 'message_delta') use.output_tokens = (d.usage || {}).output_tokens || use.output_tokens; else if (d.type === 'error') { const e = new Error('Claude: ' + ((d.error || {}).message || 'stream')); e.status = 529; throw e; } };
+      for await (const c of r.body) { buf += dec.decode(c, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (l.startsWith('data:')) ev(JSON.parse(l.slice(5))); } }
+      H.recordUsage(tag, model, use).catch(() => {}); if (H.isCreditOut()) H.noteSuccess().catch(() => {});
+      return { text, usage: use, tools: Object.values(blocks).filter(b => b.type === 'tool_use').map(b => { try { return { name: b.name, input: JSON.parse(b.json || '{}') }; } catch (_) { return null; } }).filter(Boolean) };
+    } catch (e) {
+      if (signal && signal.aborted) { if (started) H.recordUsage(tag, model, { ...use, output_tokens: Math.max(use.output_tokens, Math.ceil(text.length / 2.5)) }).catch(() => {}); return { text, tools: [], stopped: true, usage: use }; }
+      err = e; if (!e.status) { e.network = true; e.message = 'انقطع الاتصال بـ Claude'; } if (text) { H.recordUsage(tag, model, use).catch(() => {}); return { text, tools: [], cut: true, usage: use }; } if (!(e.network || [429, 500, 502, 503, 529].includes(e.status))) break; await new Promise(z => setTimeout(z, 700 * (i + 1)));
+    }
+  }
+  const fb = await P.fallbackFor(tag).catch(() => null); if (fb) return flat(await P.call(fb, { system, messages, tools, maxTokens, tag })); H.noteError(err).catch(() => {}); throw err;
+}
+
 const AGENT_MAX_TOKENS = Number(process.env.AGENT_MAX_TOKENS || 16000);
 const CODE_EXEC_STABLE = 'code_execution_20250825';
 const textOf = content => (content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
@@ -194,4 +217,4 @@ function friendlyError(e) {
   return '⚠️ صار خطأ: ' + m.slice(0, 250);
 }
 
-module.exports = { callClaude, ask, runAgent, parseJson, textOf, filesOf, friendlyError };
+module.exports = { streamClaude, callClaude, ask, runAgent, parseJson, textOf, filesOf, friendlyError };

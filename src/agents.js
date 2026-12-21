@@ -24,13 +24,13 @@ require('./design'); // استوديو التصميم
 require('./sites'); // مصنع المواقع
 require('./ideas'); // بنك الأفكار
 require('./evolution'); // التطوير المستمر
-for (const m of ['providers', 'automations', 'skills', 'insights', 'career', 'meetings', 'decisions', 'search', 'images', 'mock3d', 'studio-plus']) require('./' + m); // 3.1
+for (const m of ['providers', 'automations', 'skills', 'insights', 'career', 'meetings', 'decisions', 'search', 'images', 'mock3d', 'studio-plus', 'board/index']) require('./' + m); // 3.1
 const control = require('./control'); // الإيقاف والتوجيه اللحظي
 const personal = require('./personal');
 
 const WEB_SEARCH = { spec: { type: 'web_search_20250305', name: 'web_search', max_uses: 10, user_location: { type: 'approximate', country: 'SA', city: 'Riyadh', timezone: 'Asia/Riyadh' } } };
 const pick = (...names) => names.map(n => { if (!T[n]) throw new Error('tool ' + n); return T[n]; });
-const SHARED = ['remember', 'recall', 'notify_owner', 'request_approval', 'find_contacts', 'create_task', 'save_note', 'search_notes', 'set_reminder'];
+const SHARED = ['remember', 'recall', 'notify_owner', 'request_approval', 'find_contacts', 'create_task', 'save_note', 'search_notes', 'set_reminder', 'request_meeting'];
 
 const AGENTS = {
   secretary: {
@@ -373,6 +373,7 @@ async function runManagerInner(text, { attachments = [], channel = 'dashboard', 
 • **خدمات خارجية متصلة (MCP)**: ${mcp.length ? 'متصل الآن: ' + mcp.map(m => m.label || m.name).join('، ') + ' — استخدم أدواتها مباشرة لتنفيذ طلبات المالك فيها (مثلاً GitHub: مستودعات/ملفات/Issues، Zapier: آلاف التطبيقات). أي تغيير مهم أو حذف في خدمة خارجية اشرح للمالك وش بتسوي قبل ما تنفذه.' : 'ما فيه خدمات متصلة حالياً؛ لو طلب المالك شي في تطبيق خارجي (GitHub، Notion، Trello...) قل له يربطه من لوحة التحكم ← الإعدادات ← الخدمات المتصلة.'}
 • **المونتاج** (إعلان من مقاطعه، تعديل فيديو، ترجمة، مقاسات) ← فوّض video. **التصميم** (منشور، ستوري، بنر، هوية، كرت، تعديل تصميم) ← فوّض design ومعه مراجع الصور m_... والعلامة. **التسويق والترندات والمحتوى والحملات** ← marketing. **أفكار ومشاريع** ← ideas. **موقع/منيو رقمي/أداة ويب** ← dev. **تطوير السكرتير نفسه وتحديثاته** ← evolution. الشغل الكبير (حملة كاملة مثلاً) وزعه على أكثر من وكيل واجمع النتيجة. ملفات العلامات: brand_list/brand_get/brand_save.
 • **الأتمتة** «إذا صار كذا سوّ كذا» أو سلسلة خطوات ← automation_create (تُحفظ غير مفعّلة، اشرحها ثم automation_enable لو طلب). • **البحث في كل بياناته** ← search_everything. «وش فاتني» ← whats_new. • **قرار محتار فيه** ← decision_create. • **اجتماع** ← meeting_*. • **العملاء والصفقات وعروض الأسعار** ← business. • **الوظائف والسيرة** ← career.${await require('./skills').context()}
+• **مجلسي الخاص**: «اجمعوا الفريق / أبي اجتماع معكم» ← board_start. «اجتمعوا الليلة/بكرة وبلغوني بالنتيجة» ← board_schedule. «وش اتفقنا عليه / ليش رفضنا / المهام اللي ما تنفذت من الاجتماع» ← board_list ثم board_get. (اجتماع مع شخص حقيقي = موعد عادي بالتقويم.)
 • **مستندات احترافية** publish_document: أي تقرير/دراسة/مقارنة/خطاب/سيرة ذاتية/دليل ← رابط أنيق يحفظ PDF. الطلبات الكبيرة فوّضها لوكيل البحث والتقارير.
 • **التحكم بجوال المالك نفسه** (آيفونه عبر الماك): أي مهمة تحتاج **تطبيق جوال** ما له موقع أو أداة عندك — طلب من تطبيق، معلومة داخل تطبيق، رسالة من رقمه الشخصي لما يقول «من رقمي/جوالي» ← فوّض لـ phone (وكيل الجوال). المواقع تبقى لوكيل المواقع، والرسائل العادية من رقم السكرتير.
 • **حالة النظام والأعطال**: أي سؤال «هل كل شي شغال؟» أو عن خطأ صار ← system_status (فحص حقيقي) وانقل نتيجته بصدق — لا تقول «كل شي شغال» بدون فحص. **الاستهلاك والتكلفة** ← usage_report.

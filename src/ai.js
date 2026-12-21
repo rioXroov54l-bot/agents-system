@@ -1,7 +1,7 @@
 // نتيجة منظمة من الذكاء الاصطناعي (JSON مضمون الشكل) + حارس الميزانية للأشياء اللي تشتغل بدون طلب المالك
 const llm = require('./llm'), db = require('./db');
-async function structured({ system, content, schema, agent = 'other', maxTokens = 6000, search = 0, name = 'submit' }) {
-  const H = require('./health'), model = await H.modelFor(agent);
+async function structured({ system, content, schema, agent = 'other', maxTokens = 6000, search = 0, name = 'submit', model: given }) {
+  const H = require('./health'), model = given || await H.modelFor(agent);
   const tool = { name, description: 'سلّم النتيجة النهائية بهذا الشكل', input_schema: schema };
   const messages = [{ role: 'user', content }];
   if (!search) {

@@ -96,6 +96,7 @@ async function publish({ kind = 'report', title, content, to, subject, signature
   const meta = { to, subject, signature: signature || (kind === 'letter' ? ((s.profile || {}).signature || (s.profile || {}).name || '') : ''), author: (s.profile || {}).name || '' };
   const r = await db.insert('reports', { token, kind: KINDS[kind] ? kind : 'other', title, body: content, meta: JSON.stringify(meta) }, ['token', 'kind', 'title', 'body', 'meta']);
   await db.log('report', `${KINDS[kind] || '📄'} «${title}» #${r.id}`);
+  if (require('./als').get('room')) await require('./board/work').link('report', token, title).catch(() => {});
   const url = `${C.PUBLIC_URL}/r/${token}`;
   return { ok: true, id: r.id, url, message: `✅ المستند جاهز: ${url}\n(يفتح في الجوال، وفيه زر «حفظ PDF / طباعة»)` };
 }

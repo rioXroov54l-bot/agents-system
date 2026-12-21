@@ -57,4 +57,30 @@ CREATE TABLE IF NOT EXISTS meetings (
   id serial PRIMARY KEY, title text NOT NULL, at timestamptz DEFAULT now(), path text, transcript jsonb, data jsonb, status text DEFAULT 'new', error text, created_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS decisions (
   id serial PRIMARY KEY, question text NOT NULL, context text, data jsonb NOT NULL DEFAULT '{}', status text DEFAULT 'open', chosen text, review_at timestamptz, outcome text, reminded boolean DEFAULT false, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+-- ===== 3.2 مجلسي الخاص =====
+CREATE TABLE IF NOT EXISTS board_rooms (
+  id serial PRIMARY KEY, title text NOT NULL, mode text NOT NULL DEFAULT 'open', topic text, status text NOT NULL DEFAULT 'live', people jsonb NOT NULL DEFAULT '[]', cfg jsonb NOT NULL DEFAULT '{}', state jsonb NOT NULL DEFAULT '{}',
+  minutes jsonb, parent_id int, plan_id int, created_at timestamptz DEFAULT now(), beat_at timestamptz DEFAULT now(), ended_at timestamptz);
+CREATE TABLE IF NOT EXISTS board_msgs (
+  id serial PRIMARY KEY, room_id int NOT NULL REFERENCES board_rooms(id) ON DELETE CASCADE, who text NOT NULL, kind text NOT NULL DEFAULT 'say', text text, meta jsonb NOT NULL DEFAULT '{}', at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS board_msgs_room ON board_msgs(room_id, id);
+CREATE TABLE IF NOT EXISTS ventures (
+  id serial PRIMARY KEY, room_id int REFERENCES board_rooms(id) ON DELETE SET NULL, title text NOT NULL, goal text, data jsonb NOT NULL DEFAULT '{}', status text DEFAULT 'active', review_at timestamptz, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS board_works (
+  id serial PRIMARY KEY, room_id int REFERENCES board_rooms(id) ON DELETE CASCADE, venture_id int REFERENCES ventures(id) ON DELETE CASCADE, task_id int, who text NOT NULL, title text NOT NULL, detail text, status text NOT NULL DEFAULT 'queued', step text, result text, error text,
+  shown boolean DEFAULT false, created_at timestamptz DEFAULT now(), started_at timestamptz, finished_at timestamptz);
+CREATE TABLE IF NOT EXISTS board_links (
+  id serial PRIMARY KEY, room_id int REFERENCES board_rooms(id) ON DELETE CASCADE, work_id int REFERENCES board_works(id) ON DELETE CASCADE, kind text NOT NULL, ref text NOT NULL, label text, at timestamptz DEFAULT now(), UNIQUE (kind, ref, work_id));
+CREATE TABLE IF NOT EXISTS board_decisions (
+  id serial PRIMARY KEY, room_id int REFERENCES board_rooms(id) ON DELETE CASCADE, text text NOT NULL, reason text, objections text, status text DEFAULT 'proposed', venture_id int, created_at timestamptz DEFAULT now(), decided_at timestamptz);
+CREATE TABLE IF NOT EXISTS board_plans (
+  id serial PRIMARY KEY, title text NOT NULL, topic text NOT NULL, mode text DEFAULT 'auto', people jsonb DEFAULT '[]', cfg jsonb DEFAULT '{}', at timestamptz NOT NULL, repeat text DEFAULT 'none', active boolean DEFAULT true, last_room int, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS board_personas (key text PRIMARY KEY, data jsonb NOT NULL DEFAULT '{}', updated_at timestamptz DEFAULT now());
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS venture_id int;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS parent_id int;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS agent text;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS room_id int;
+CREATE INDEX IF NOT EXISTS ai_usage_room ON ai_usage(room_id) WHERE room_id IS NOT NULL;
+ALTER TABLE ai_providers ADD COLUMN IF NOT EXISTS voice_model text;
+ALTER TABLE ai_providers ADD COLUMN IF NOT EXISTS price_voice numeric DEFAULT 0;
 `;

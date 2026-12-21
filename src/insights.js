@@ -1,6 +1,6 @@
 // «اكتشفها سكرتيري»: قواعد حسابية على بياناتك (بدون ذكاء اصطناعي وبدون تكلفة). كل اكتشاف له دليل وإجراء، والمتجاهل ما يرجع.
 const db = require('./db'), U = require('./util'), { T } = require('./tools'), taste = require('./taste');
-const KIND = { conflict: 'تعارض مواعيد', overdue: 'مهام متأخرة', repeat: 'طلب متكرر', stalled: 'مشروع واقف', subs: 'اشتراكات', spend: 'مصاريف', doc: 'وثيقة', deal: 'صفقة', career: 'وظيفة', decision: 'قرار', automation: 'أتمتة', goal: 'هدف', budget: 'ميزانية الذكاء', disk: 'مساحة', invoice: 'فاتورة عميل' };
+const KIND = { board: 'طلب اجتماع', conflict: 'تعارض مواعيد', overdue: 'مهام متأخرة', repeat: 'طلب متكرر', stalled: 'مشروع واقف', subs: 'اشتراكات', spend: 'مصاريف', doc: 'وثيقة', deal: 'صفقة', career: 'وظيفة', decision: 'قرار', automation: 'أتمتة', goal: 'هدف', budget: 'ميزانية الذكاء', disk: 'مساحة', invoice: 'فاتورة عميل' };
 const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\d.,:/\-؟?!،"«»]+/g, ' ').replace(/\s+/g, ' ').trim();
 const n1 = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const RULES = [
@@ -25,7 +25,7 @@ const RULES = [
 async function scan() {
   const muted = new Set((await db.many("SELECT value FROM taste WHERE kind='insight' AND score <= -3")).map(r => r.value)); let added = 0, errors = []; const live = [];
   for (const rule of RULES) { let l = []; try { l = await rule(); } catch (e) { errors.push(e.message); continue; } for (const i of l) { live.push(i.key); if (muted.has(i.kind)) continue; const r = await db.one("INSERT INTO insights (key, kind, title, body, action, weight) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (key) DO UPDATE SET title=excluded.title, body=excluded.body WHERE insights.status='new' RETURNING (xmax=0) AS fresh", [i.key, i.kind, i.title.slice(0, 300), i.body, JSON.stringify(i.action), i.weight]); if (r && r.fresh) added++; } }
-  if (!errors.length) await db.q("UPDATE insights SET status='gone', decided_at=now() WHERE status='new' AND NOT (key = ANY($1))", [live]); // انحل لحاله
+  if (!errors.length) await db.q("UPDATE insights SET status='gone', decided_at=now() WHERE status='new' AND kind<>'board' AND NOT (key = ANY($1))", [live]); // انحل لحاله
   if (errors.length) console.error('insights', errors.join(' | ')); return { added, errors };
 }
 const list = () => db.many("SELECT * FROM insights WHERE status='new' ORDER BY weight DESC, id DESC LIMIT 40");

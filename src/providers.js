@@ -10,7 +10,7 @@ const PRESETS = {
   groq: { name: 'Groq', base_url: 'https://api.groq.com/openai/v1', keyUrl: 'https://console.groq.com/keys' },
   ollama: { name: 'Ollama (على جهازك)', base_url: 'http://host.docker.internal:11434/v1', local: true, noKey: true }
 };
-const PERSONAL = ['manager', 'secretary', 'money', 'health', 'gov', 'web', 'phone', 'reception', 'contacts', 'travel', 'shopping', 'planner', 'business', 'career', 'meetings', 'other', 'quick'];
+const PERSONAL = ['manager', 'board', 'secretary', 'money', 'health', 'gov', 'web', 'phone', 'reception', 'contacts', 'travel', 'shopping', 'planner', 'business', 'career', 'meetings', 'other', 'quick'];
 const CLAUDE_ONLY = ['builder']; // يحتاج تشغيل كود داخل Claude
 const one = key => db.one('SELECT * FROM ai_providers WHERE key=$1', [key]);
 const secretOf = p => p.secret ? V.dec(p.secret) : '';
@@ -27,6 +27,7 @@ async function save(key, b) {
   const v = [key, d.name, base, secret, String(b.model ?? (old && old.model) ?? '').trim() || null, String(b.image_model ?? (old && old.image_model) ?? '').trim() || null, num(b.price_in ?? (old && old.price_in)), num(b.price_out ?? (old && old.price_out)), num(b.price_image ?? (old && old.price_image)), b.enabled ?? (old ? old.enabled : false), b.allow_personal ?? (old ? old.allow_personal : false)];
   const r = await db.one(`INSERT INTO ai_providers (key,name,base_url,secret,model,image_model,price_in,price_out,price_image,enabled,allow_personal) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
     ON CONFLICT (key) DO UPDATE SET base_url=$3, secret=$4, model=$5, image_model=$6, price_in=$7, price_out=$8, price_image=$9, enabled=$10, allow_personal=$11, updated_at=now() RETURNING *`, v);
+  if (key === 'gemini' && (b.voice_model !== undefined || b.price_voice !== undefined)) await db.q('UPDATE ai_providers SET voice_model=$2, price_voice=$3 WHERE key=$1', [key, String(b.voice_model || '').trim() || null, num(b.price_voice)]);
   await db.log('settings', `🧠 ${d.name}: ${r.enabled ? 'مفعّل' : 'موقوف'}`); return masked(r);
 }
 async function remove(key) { await db.q('DELETE FROM ai_providers WHERE key=$1', [key]); const s = await db.getSettings(), r = { ...(s.ai_routes || {}) }; if (r.fallback === key) r.fallback = ''; r.agents = Object.fromEntries(Object.entries(r.agents || {}).filter(([, v]) => v !== key)); await db.setSetting('ai_routes', r); }
@@ -94,16 +95,25 @@ async function setRoutes(b) {
 
 // ---------- توليد الصور ----------
 async function imageProvider(want) { const rows = await db.many("SELECT * FROM ai_providers WHERE enabled AND coalesce(image_model,'')<>'' ORDER BY (key=$1) DESC, updated_at DESC", [want || '']); return rows.find(p => (PRESETS[p.key] || {}).image) || null; }
-async function image({ prompt, aspect = '1:1', provider, tag = 'design' }) {
+async function image({ prompt, aspect = '1:1', provider, tag = 'design', input }) {
   const p = await imageProvider(provider); if (!p) throw new Error('توليد الصور يحتاج مزود مفعّل فيه نموذج صور (OpenAI أو Gemini). فعّله من: مزودو الذكاء.');
   await require('./health').assertBudget(); const k = secretOf(p); let buf, mime = 'image/png', usage = {}, extra = Number(p.price_image) || 0;
   if (p.key === 'gemini') {
-    const base = p.base_url.replace(/\/openai$/, ''); let r; try { r = await fetch(`${base}/models/${encodeURIComponent(p.image_model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect } } }), signal: AbortSignal.timeout(240000) }); } catch (e) { throw new Error('ما قدرت أوصل لـ ' + p.name); }
+    const base = p.base_url.replace(/\/openai$/, ''); let r; try { r = await fetch(`${base}/models/${encodeURIComponent(p.image_model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, ...(input ? [{ inlineData: { mimeType: 'image/jpeg', data: input } }] : [])] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect } } }), signal: AbortSignal.timeout(240000) }); } catch (e) { throw new Error('ما قدرت أوصل لـ ' + p.name); }
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${p.name}: ${clean(p, (d.error && d.error.message) || r.status)}`); const part = (((d.candidates || [])[0] || {}).content || { parts: [] }).parts.find(x => x.inlineData); if (!part) throw new Error('المزود ما رجع صورة (غالباً رفض الوصف)'); buf = Buffer.from(part.inlineData.data, 'base64'); mime = part.inlineData.mimeType || mime; const u = d.usageMetadata || {}; usage = { input_tokens: u.promptTokenCount || 0, output_tokens: u.candidatesTokenCount || 0 };
   } else {
-    const size = { '1:1': '1024x1024', '9:16': '1024x1536', '4:5': '1024x1536', '3:4': '1024x1536', '16:9': '1536x1024', '4:3': '1536x1024' }[aspect] || '1024x1024'; const d = await http(p, '/images/generations', { method: 'POST', body: JSON.stringify({ model: p.image_model, prompt, n: 1, size }) }, 300000);
+    if (input) throw new Error('تصور المكان من صورة يحتاج Gemini'); const size = { '1:1': '1024x1024', '9:16': '1024x1536', '4:5': '1024x1536', '3:4': '1024x1536', '16:9': '1536x1024', '4:3': '1536x1024' }[aspect] || '1024x1024'; const d = await http(p, '/images/generations', { method: 'POST', body: JSON.stringify({ model: p.image_model, prompt, n: 1, size }) }, 300000);
     if (!d.data || !d.data[0] || !d.data[0].b64_json) throw new Error('المزود ما رجع صورة'); buf = Buffer.from(d.data[0].b64_json, 'base64'); usage = d.usage || {};
   }
   await require('./health').recordUsage(tag, p.image_model, { input_tokens: usage.input_tokens || 0, output_tokens: usage.output_tokens || 0 }, { provider: p.key, cost: extra }); return { buf, mime, provider: p.name, model: p.image_model };
 }
-module.exports = { PRESETS, PERSONAL, CLAUDE_ONLY, list, save, remove, models, test, call, routeFor, fallbackFor, setRoutes, image, imageProvider, toOpenAI, fromOpenAI, allowed };
+// ---------- أصوات الأعضاء (Gemini TTS): كل عضو له صوت وأسلوب ----------
+async function voiceProvider() { const p = await one('gemini').catch(() => null); return p && p.enabled && p.voice_model ? p : null; }
+async function speech(text, voice, style) {
+  const p = await voiceProvider(); if (!p) throw new Error('الأصوات السحابية تحتاج تفعيل Gemini ونموذج صوت من مزودي الذكاء'); await require('./health').assertBudget(); const k = secretOf(p), base = p.base_url.replace(/\/openai$/, ''); let r;
+  try { r = await fetch(`${base}/models/${encodeURIComponent(p.voice_model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ parts: [{ text: `${style}:\n${text}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }), signal: AbortSignal.timeout(45000) }); } catch (e) { throw new Error('ما وصلت لخدمة الصوت'); }
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${p.name}: ${clean(p, (d.error && d.error.message) || r.status)}`); const part = ((((d.candidates || [])[0] || {}).content || {}).parts || []).find(x => x.inlineData); if (!part) throw new Error('ما رجع صوت'); const pcm = Buffer.from(part.inlineData.data, 'base64'), rate = Number((String(part.inlineData.mimeType).match(/rate=(\d+)/) || [])[1]) || 24000, u = d.usageMetadata || {}, h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  await require('./health').recordUsage('voice', p.voice_model, { input_tokens: u.promptTokenCount || 0, output_tokens: u.candidatesTokenCount || 0 }, { provider: p.key, cost: ((u.promptTokenCount || 0) * Number(p.price_in) + (u.candidatesTokenCount || 0) * Number(p.price_voice || 0)) / 1e6 }); return Buffer.concat([h, pcm]);
+}
+module.exports = { speech, voiceProvider, PRESETS, PERSONAL, CLAUDE_ONLY, list, save, remove, models, test, call, routeFor, fallbackFor, setRoutes, image, imageProvider, toOpenAI, fromOpenAI, allowed };
