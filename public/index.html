@@ -10,178 +10,339 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سكرتيري">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0c11" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var t=localStorage.getItem('theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-/* ===== نظام التصميم: أسلوب iOS (خط النظام SF على أجهزة أبل، Segoe UI على ويندوز) ===== */
+/* ============ الخطوط: Inter للأرقام والإنجليزي + IBM Plex Sans Arabic للعربي (مضمّنة، تظهر نفسها على كل الأجهزة) ============ */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(/fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url(/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format("woff2")}
+
+/* ============ الألوان ============ */
 :root{
-  --bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--muted:#6c6c70;--line:rgba(60,60,67,.14);
-  --fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.2);
-  --accent:#007aff;--accent-ink:#fff;--soft:rgba(0,122,255,.1);
-  --warn:#c93400;--bad:#d70015;--good:#248a3d;
-  --warn-bg:rgba(255,149,0,.14);--bad-bg:rgba(255,59,48,.12);--good-bg:rgba(52,199,89,.14);
-  --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);
-  --r:18px;--r-sm:12px;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Segoe UI Variable Text","Segoe UI",Tahoma,system-ui,sans-serif;
+  --bg:#f4f5f9;--surface:#fff;--surface2:#f8f9fc;--text:#11131b;--muted:#667085;--faint:#98a2b3;
+  --line:#e8eaf1;--line2:#d9dde8;
+  --accent:#4f5ef0;--accent-h:#3f4ee0;--accent-soft:rgba(79,94,240,.1);--accent-ink:#fff;
+  --ok:#16a34a;--ok-bg:rgba(22,163,74,.1);--warn:#c2680a;--warn-bg:rgba(245,158,11,.12);--bad:#d92d20;--bad-bg:rgba(217,45,32,.09);
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.04);--shadow-lg:0 24px 64px rgba(16,24,40,.22);
+  --card:var(--surface);--soft:var(--accent-soft);--good:var(--ok);--card2:var(--surface2);
+  --font:"Inter","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#98989f;--line:rgba(84,84,88,.55);
-  --fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.36);
-  --accent:#0a84ff;--accent-ink:#fff;--soft:rgba(10,132,255,.18);
-  --warn:#ff9f0a;--bad:#ff453a;--good:#32d74b;
-  --warn-bg:rgba(255,159,10,.16);--bad-bg:rgba(255,69,58,.16);--good-bg:rgba(50,215,75,.16);
-  --shadow:none;
+:root[data-theme=dark]{
+  --bg:#090b10;--surface:#11141b;--surface2:#161a23;--text:#eceef5;--muted:#8d95a8;--faint:#5f687b;
+  --line:#1d222d;--line2:#2a3040;
+  --accent:#7080ff;--accent-h:#8795ff;--accent-soft:rgba(112,128,255,.15);--accent-ink:#fff;
+  --ok:#34d399;--ok-bg:rgba(52,211,153,.12);--warn:#fbbf24;--warn-bg:rgba(251,191,36,.12);--bad:#f87171;--bad-bg:rgba(248,113,113,.12);
+  --shadow:none;--shadow-lg:0 24px 64px rgba(0,0,0,.6);color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#090b10;--surface:#11141b;--surface2:#161a23;--text:#eceef5;--muted:#8d95a8;--faint:#5f687b;
+  --line:#1d222d;--line2:#2a3040;
+  --accent:#7080ff;--accent-h:#8795ff;--accent-soft:rgba(112,128,255,.15);--accent-ink:#fff;
+  --ok:#34d399;--ok-bg:rgba(52,211,153,.12);--warn:#fbbf24;--warn-bg:rgba(251,191,36,.12);--bad:#f87171;--bad-bg:rgba(248,113,113,.12);
+  --shadow:none;--shadow-lg:0 24px 64px rgba(0,0,0,.6);color-scheme:dark;
 }}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-::selection{background:var(--soft)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* ===== الهيكل: قائمة جانبية على الشاشات الكبيرة، وشريط علوي على الجوال ===== */
-.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 14px;border-inline-end:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,var(--bg));scrollbar-width:thin}
-.brand{display:flex;align-items:center;gap:11px;padding:2px 10px 18px}
-.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:20px;font-weight:700;color:#fff;background:linear-gradient(145deg,#5ac8fa,#007aff 55%,#5856d6);box-shadow:0 4px 12px rgba(0,122,255,.35)}
-.brand b{font-size:19px;letter-spacing:-.2px}
-.brand small{display:block;color:var(--muted);font-size:12px;margin-top:-2px}
-.tabs{display:flex;flex-direction:column;gap:2px}
-.tabs button{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:transparent;border:0;color:var(--text);padding:9px 11px;border-radius:11px;font-size:14.5px;font-weight:500;white-space:nowrap}
-.tabs button .ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:16px;background:var(--fill);flex:none;transition:background .2s}
-.tabs button:hover{background:var(--fill)}
-.tabs button.on{background:var(--soft);color:var(--accent);font-weight:650}
-.tabs button.on .ico{background:var(--accent)}
-.content{min-width:0}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;padding-top:max(14px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid var(--line)}
-.top h1{margin:0;font-size:24px;font-weight:750;letter-spacing:-.3px}
-.top .mob-brand{display:none}
-main{padding:22px 28px 70px;max-width:1120px;animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* ============ الأساس ============ */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow:hidden}
+a{color:var(--accent);text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
+b,strong{font-weight:650}
+::selection{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+svg.i{flex:none;vertical-align:middle}
+.num,.val,.kpi b{font-variant-numeric:tabular-nums}
 
-/* ===== الأزرار (مثل iOS: مظلّلة، والأساسي ممتلئ) ===== */
-button{border:0;background:var(--fill);color:var(--accent);padding:10px 16px;border-radius:var(--r-sm);font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s,transform .1s,opacity .15s}
-button:hover{background:var(--fill2)}
-button:active{transform:scale(.97);opacity:.85}
-button.primary,button.on.primary{background:var(--accent);color:var(--accent-ink)}
-button.primary:hover{filter:brightness(1.08);background:var(--accent)}
-button.danger{color:var(--bad);background:var(--bad-bg)}
-button.sm{padding:6px 12px;font-size:13px;border-radius:9px}
+/* ============ الهيكل ============ */
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);height:100vh;height:100dvh}
+.side{display:flex;flex-direction:column;min-height:0;background:var(--surface);border-inline-end:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding:20px 20px 14px}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:700;color:#fff;background:linear-gradient(140deg,#7c8cff,#4f5ef0 55%,#7c3aed);box-shadow:0 6px 16px -4px rgba(79,94,240,.55);flex:none}
+.brand b{display:block;font-size:17px;line-height:1.3;letter-spacing:-.2px}
+.brand small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.nav{flex:1;min-height:0;overflow-y:auto;padding:4px 12px 12px}
+.nav-g{padding:18px 12px 6px;font-size:12px;font-weight:600;color:var(--faint)}
+.nav-i{display:flex;align-items:center;justify-content:flex-start;box-shadow:none;gap:12px;width:100%;height:40px;padding:0 12px;border:0;background:transparent;border-radius:10px;color:var(--muted);font:inherit;font-size:14.5px;font-weight:500;text-align:start;cursor:pointer;position:relative;transition:background .15s,color .15s}
+.nav-i:hover{background:var(--surface2);color:var(--text)}
+.nav-i.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-i .nb{margin-inline-start:auto;font-style:normal;font-size:11.5px;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.side-foot{padding:10px 12px 14px;border-top:1px solid var(--line)}
+.status-l{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 10px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--muted)}
+.sd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.sd.ok{background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}.sd.bad{background:var(--bad);box-shadow:0 0 0 3px var(--bad-bg)}.sd.warn{background:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
 
-/* ===== البطاقات ===== */
-.card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:12px;box-shadow:var(--shadow)}
-.card h2{margin:0 0 12px}
-.grid{display:grid;gap:12px}
-.kpis{grid-template-columns:repeat(4,1fr);margin-bottom:14px}
-.kpi{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
-.kpi span{display:block;color:var(--muted);font-size:13px;font-weight:500}
-.kpi b{display:block;font-size:27px;line-height:1.25;margin-top:4px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
-.kpi.alert b{color:var(--warn)}
-.team{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-.agent{display:flex;gap:12px;align-items:flex-start}
-.agent .ic{font-size:22px;width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:var(--fill);flex:none}
-.agent h3{margin:0 0 2px;font-size:15px;font-weight:650}
-.meta{color:var(--muted);font-size:13px;line-height:1.6}
-.two{grid-template-columns:1.3fr 1fr;align-items:start}
-.banner{border-radius:14px;padding:13px 16px;margin-bottom:10px;font-size:14.5px;line-height:1.85}
-.banner.warn{background:var(--warn-bg)}
-.banner.ok{background:var(--good-bg)}
-code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--fill);padding:2px 7px;border-radius:7px;font-size:12.5px;direction:ltr;unicode-bidi:embed;word-break:break-all}
-.feed div{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.6}
-.feed div:first-child{padding-top:0}
-.feed div:last-child{border:0;padding-bottom:0}
-pre,.pre{white-space:pre-wrap;font:inherit;margin:0;line-height:1.85}
-h2{font-size:18px;margin:4px 0 12px;font-weight:700;letter-spacing:-.2px}
-.small{font-size:13px;color:var(--muted)}
+.content{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{flex:none;height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 32px;padding-top:env(safe-area-inset-top);background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid var(--line);z-index:4}
+.crumb{font-size:12.5px;color:var(--faint);line-height:1.2;font-weight:500}
+.top h1{margin:0;font-size:21px;line-height:1.35;font-weight:700;letter-spacing:-.3px}
+.top-acts{display:flex;align-items:center;gap:8px}
+#main{flex:1;min-height:0;overflow-y:auto;padding:28px 32px 64px}
+#main.full{overflow:hidden;padding-bottom:20px;display:flex;flex-direction:column}
+.view{max-width:1140px;margin:0 auto;animation:rise .28s ease}
+#main.full .view{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+.view.v-settings{max-width:860px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ===== المحادثة (مثل iMessage) ===== */
-.chat{min-height:45vh;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding:6px 2px;scrollbar-width:thin}
-.bubble{padding:10px 15px;border-radius:20px;max-width:82%;white-space:pre-wrap;line-height:1.75;font-size:15px;word-break:break-word}
-.bubble.me{background:var(--accent);color:var(--accent-ink);align-self:flex-start;border-end-start-radius:6px}
-.bubble.ai{background:var(--fill);align-self:flex-end;border-end-end-radius:6px}
-.bubble.wait{opacity:.6}
-.bubble a{color:inherit;text-decoration:underline}
-.compose{display:flex;gap:8px;align-items:flex-end}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
-.chips button{font-size:13px;padding:7px 13px;border-radius:999px;font-weight:500;color:var(--text)}
+/* ============ الأزرار ============ */
+button{font:inherit;font-size:14px;font-weight:550;height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s,transform .08s;box-shadow:var(--shadow)}
+button:hover{background:var(--surface2)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;pointer-events:none}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 1px 2px rgba(79,94,240,.4)}
+button.primary:hover{background:var(--accent-h);border-color:var(--accent-h)}
+button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,var(--line2));background:var(--surface)}
+button.danger:hover{background:var(--bad-bg)}
+button.sm{height:32px;padding:0 12px;font-size:13px;border-radius:9px;gap:6px}
+button.ghost,.ib{border-color:transparent;background:transparent;box-shadow:none;color:var(--muted)}
+button.ghost:hover,.ib:hover{background:var(--surface2);color:var(--text)}
+.ib{width:36px;height:36px;padding:0;border-radius:10px;display:inline-grid;place-items:center;cursor:pointer;border:1px solid transparent;color:var(--muted);background:transparent}
+.ib.d:hover{color:var(--bad);background:var(--bad-bg)}
+.kbd{font:600 11px/1 var(--font);border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:3px 6px;color:var(--muted);background:var(--surface2)}
 
-/* ===== الحقول ===== */
-textarea,input,select{width:100%;border:0;border-radius:var(--r-sm);padding:11px 13px;background:var(--fill);color:var(--text);font:inherit;font-size:16px;transition:box-shadow .15s,background .15s}
-textarea::placeholder,input::placeholder{color:var(--muted);opacity:.8}
-textarea:focus,input:focus,select:focus{outline:0;box-shadow:0 0 0 2px var(--accent);background:var(--card)}
-textarea{min-height:46px;resize:vertical}
-input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
-.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.toolbar input{flex:1;min-width:150px}
-.field{margin-bottom:12px}
-.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:500}
-.field.chk{display:flex;gap:9px;align-items:center}.field.chk input{width:auto}
+/* ============ الحقول ============ */
+textarea,input,select{width:100%;border:1px solid var(--line2);border-radius:10px;padding:10px 13px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;line-height:1.6;transition:border-color .15s,box-shadow .15s;box-shadow:var(--shadow)}
+input,select{height:42px;padding-block:0}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;padding-inline-end:13px;padding-inline-start:13px;padding-left:34px}
+textarea{min-height:48px;resize:vertical}
+textarea::placeholder,input::placeholder{color:var(--faint)}
+textarea:focus,input:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);box-shadow:none}
+input[type=file]{display:none}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.field.chk{display:flex;gap:10px;align-items:center}.field.chk input{width:auto}.field.chk label{margin:0;color:var(--text)}
+.row.field{gap:8px;align-items:center}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.toolbar .search{flex:1;min-width:200px;position:relative}
+.toolbar .search svg{position:absolute;inset-inline-start:13px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.toolbar .search input{padding-inline-start:40px}
+.toolbar.tight{margin:4px 0 18px}
 
-/* ===== صفوف القوائم ===== */
-.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.row .t{font-weight:650;font-size:15.5px;margin-bottom:3px}
-.acts{display:flex;gap:6px;flex:none}
-.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--accent);margin-inline-start:6px}
-.pill.warn{background:var(--warn-bg);color:var(--warn)}
-.pill.bad{background:var(--bad-bg);color:var(--bad)}
-.empty{color:var(--muted);text-align:center;padding:44px 12px;font-size:15px}
-.bar{height:8px;background:var(--fill);border-radius:99px;overflow:hidden;margin-top:7px}
-.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+/* ============ المكونات ============ */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;font-weight:650;margin:0 0 12px;letter-spacing:-.1px;display:flex;align-items:center;gap:8px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.card-h h3{margin:0;font-size:15.5px;font-weight:650}
+.card.list{padding:0;overflow:hidden}
+.sec-h{font-size:13px;font-weight:650;color:var(--muted);margin:26px 0 12px}
+.sec-h:first-child{margin-top:0}
+.grid{display:grid;gap:14px}
+.two{grid-template-columns:1fr 1fr}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.cols.eq{grid-template-columns:1fr 1fr}
+.meta{color:var(--muted);font-size:13px;line-height:1.65}
+.small{font-size:13px;color:var(--muted);line-height:1.8}
+.small b{color:var(--text)}
+pre,.pre{white-space:pre-wrap;font:inherit;margin:0;line-height:1.9}
+code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--surface2);border:1px solid var(--line);padding:1px 7px;border-radius:7px;font-size:12.5px;direction:ltr;unicode-bidi:embed;word-break:break-all;color:var(--text)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);margin-inline-start:8px;vertical-align:middle}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:9px;background:var(--faint)}
+.dot.p-urgent{background:#ef4444}.dot.p-high{background:#f59e0b}.dot.p-normal{background:var(--accent)}.dot.p-low{background:var(--faint)}
+.empty{text-align:center;color:var(--muted);padding:56px 16px}
+.empty .eic{width:56px;height:56px;border-radius:16px;margin:0 auto 14px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);color:var(--faint)}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:2px}
+.bar{height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .5s}
 .bar.over i{background:var(--bad)}
-details summary{cursor:pointer;color:var(--accent)}
+details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:500;margin-top:6px}
+.acts{display:flex;gap:4px;flex:none;align-items:center}
+.acts-r{display:flex;gap:10px;margin-top:14px}
 
-/* ===== النوافذ (مثل iOS sheet) ===== */
-dialog{border:0;border-radius:24px;padding:0;width:min(580px,94vw);max-height:90vh;background:var(--card);color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-dialog form{padding:22px}
-dialog h3{margin:0 0 14px;font-size:19px;font-weight:700}
-.dlg-acts{display:flex;gap:8px;justify-content:flex-start;margin-top:16px}
+/* التنبيهات */
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;margin-bottom:12px;font-size:14px;line-height:1.8;border:1px solid transparent}
+.notice svg{margin-top:4px}
+.notice b{display:block;font-weight:650}
+.notice.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 25%,transparent)}.notice.warn svg{color:var(--warn)}
+.notice.ok{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}.notice.ok svg{color:var(--ok)}
+.notice.info{background:var(--accent-soft)}.notice.info svg{color:var(--accent)}
 
-/* ===== الجوال: شريط تبويبات أفقي بدل القائمة الجانبية ===== */
+/* الصفحة الرئيسية */
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.hero-t{margin:0;font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.3}
+.hero-s{color:var(--muted);font-size:14.5px;margin-top:2px}
+.hero .chips{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.stat .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.stat.pos .ico{background:var(--ok-bg);color:var(--ok)}.stat.neg .ico{background:var(--bad-bg);color:var(--bad)}.stat.alert .ico{background:var(--warn-bg);color:var(--warn)}
+.stat .lbl{font-size:13px;color:var(--muted);font-weight:500;line-height:1.4}
+.stat .val{font-size:25px;font-weight:700;letter-spacing:-.5px;line-height:1.3;margin-top:2px}
+.stat .val small{font-size:12.5px;font-weight:500;color:var(--muted);margin-inline-start:5px;letter-spacing:0}
+.stat.neg .val{color:var(--bad)}.stat.alert .val{color:var(--warn)}
+.stat .sub{font-size:12px;color:var(--bad);font-weight:600}
+.brief p{margin:0 0 8px;line-height:1.95}.brief p:last-child{margin:0}
+.person{display:flex;gap:13px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.person:first-of-type{border:0;padding-top:0}
+.person .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.person h4{margin:0;font-size:14.5px;font-weight:650;line-height:1.4}
+.tl{position:relative;padding-inline-start:20px}
+.tl::before{content:"";position:absolute;inset-inline-start:4px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl div{position:relative;padding:0 0 16px;font-size:14px;line-height:1.7}
+.tl div:last-child{padding-bottom:0}
+.tl div::before{content:"";position:absolute;inset-inline-start:-20px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+
+/* القوائم */
+.item{display:flex;gap:14px;align-items:center;padding:15px 20px;border-bottom:1px solid var(--line);transition:background .12s}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--surface2)}
+.item .lead{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.item .body{flex:1;min-width:0}
+.item .t{font-weight:600;font-size:15px;line-height:1.5;word-break:break-word}
+.item .meta{margin-top:1px;word-break:break-word}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.row .t{font-weight:600}
+.cat{margin-bottom:16px}.cat:last-of-type{margin-bottom:12px}
+.cat-h{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.cat-h .num{color:var(--muted)}
+
+/* المحادثة */
+.chat-shell{display:flex;flex-direction:column;flex:1;min-height:0;max-width:820px;width:100%;margin:0 auto}
+.chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:6px 2px 18px}
+.msg{display:flex;gap:10px;align-items:flex-end;max-width:100%}
+.msg.me{justify-content:flex-start}
+.msg.ai{justify-content:flex-start;flex-direction:row-reverse;align-self:flex-end;max-width:92%}
+.av{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(140deg,#7c8cff,#4f5ef0);color:#fff;flex:none}
+.bubble{padding:11px 16px;border-radius:18px;max-width:100%;white-space:pre-wrap;line-height:1.85;font-size:15px;word-break:break-word}
+.bubble.me{background:var(--accent);color:var(--accent-ink);border-end-start-radius:6px;box-shadow:0 1px 2px rgba(79,94,240,.35)}
+.bubble.ai{background:var(--surface);border:1px solid var(--line);border-end-end-radius:6px;box-shadow:var(--shadow)}
+.bubble a{color:inherit;text-decoration:underline}
+.typing{display:inline-flex;gap:5px;align-items:center;height:22px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--faint);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.welcome{margin:auto;text-align:center;padding:20px 0}
+.welcome .logo{width:56px;height:56px;border-radius:16px;font-size:28px;margin:0 auto 16px}
+.welcome h2{margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:-.4px;justify-content:center}
+.sugg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px;text-align:start}
+.sugg button{height:auto;min-height:56px;padding:12px 16px;justify-content:flex-start;text-align:start;white-space:normal;font-weight:500;line-height:1.6;color:var(--text);gap:12px}
+.sugg button svg{color:var(--accent)}
+.chips-row{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips-row::-webkit-scrollbar{display:none}
+.chips-row button{height:34px;border-radius:99px;font-size:13px;font-weight:500;color:var(--muted);flex:none}
+.composer{display:flex;gap:8px;align-items:flex-end;background:var(--surface);border:1px solid var(--line2);border-radius:20px;padding:8px;box-shadow:var(--shadow-lg);box-shadow:0 8px 30px rgba(16,24,40,.08)}
+.composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.composer textarea{border:0;box-shadow:none;background:transparent;resize:none;min-height:42px;max-height:180px;padding:9px 6px}
+.composer textarea:focus{box-shadow:none}
+.composer .ib{width:42px;height:42px;flex:none;cursor:pointer}
+.composer .send{width:42px;height:42px;padding:0;border-radius:13px;flex:none}
+.composer .send svg{transform:scaleX(-1)}
+.file-l{font-size:12.5px;color:var(--muted);padding:6px 10px 0;min-height:22px}
+
+/* النوافذ */
+dialog{border:0;border-radius:20px;padding:0;width:min(580px,94vw);max-height:90vh;background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);border:1px solid var(--line)}
+dialog::backdrop{background:rgba(8,10,18,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+dialog[open]{animation:pop .2s ease}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+dialog form{padding:24px}
+dialog h3{margin:0 0 18px;font-size:19px;font-weight:700}
+.dlg-acts{display:flex;gap:10px;justify-content:flex-start;margin-top:20px}
+.dlg-acts button:first-child{order:0}
+#cmdk{width:min(560px,94vw);margin-top:12vh;overflow:hidden}
+.cmd-s{display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);color:var(--faint)}
+.cmd-s input{border:0;box-shadow:none;height:56px;font-size:16px;background:transparent;padding:0}
+.cmd-s input:focus{box-shadow:none}
+#cmdlist{max-height:50vh;overflow-y:auto;padding:8px}
+.cmd-i{display:flex;width:100%;height:44px;gap:12px;align-items:center;border:0;background:transparent;box-shadow:none;border-radius:10px;padding:0 12px;font-weight:500;justify-content:flex-start}
+.cmd-i svg{color:var(--muted)}.cmd-i em{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--faint);font-weight:500}
+.cmd-i.on{background:var(--accent-soft);color:var(--accent)}.cmd-i.on svg{color:var(--accent)}
+.empty-s{text-align:center;color:var(--muted);padding:28px}
+#toast{position:fixed;inset-inline:0;bottom:28px;margin:auto;width:fit-content;max-width:min(520px,92vw);padding:12px 20px;border-radius:12px;background:#171a22;color:#fff;font-size:14px;font-weight:500;box-shadow:var(--shadow-lg);opacity:0;transform:translateY(12px);pointer-events:none;transition:.25s;z-index:100;text-align:center}
+#toast.show{opacity:1;transform:none}#toast.bad{background:#b42318}
+:root[data-theme=dark] #toast{background:#eceef5;color:#11131b}
+
+/* هيكل التحميل */
+.sk{display:grid;gap:14px}
+.sk i{display:block;height:92px;border-radius:16px;background:linear-gradient(100deg,var(--surface) 30%,var(--surface2) 50%,var(--surface) 70%);background-size:300% 100%;border:1px solid var(--line);animation:shim 1.3s infinite linear}
+.sk i:first-child{height:60px;width:50%}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+
+/* الجوال */
+#bnav,#more{display:none}
 @media (max-width:900px){
-  .app{display:block}
-  .side{position:sticky;top:0;z-index:6;height:auto;overflow:visible;padding:0;border:0;background:transparent}
-  .brand{display:none}
-  .top{position:static;padding:12px 16px 8px;border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .top h1{font-size:28px}
-  .top .mob-brand{display:grid;width:34px;height:34px;font-size:17px;border-radius:10px}
-  .tabs{flex-direction:row;overflow-x:auto;gap:7px;padding:8px 16px 10px;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none}
-  .tabs button{width:auto;padding:7px 14px 7px 12px;border-radius:999px;background:var(--fill);font-size:13.5px;gap:7px}
-  .tabs button .ico{width:auto;height:auto;background:transparent!important;font-size:15px}
-  .tabs button.on{background:var(--accent);color:var(--accent-ink)}
-  main{padding:8px 16px 70px}
-  .kpis{grid-template-columns:repeat(2,1fr)}
-  .two{grid-template-columns:1fr}
-  .kpi b{font-size:23px}
-  .bubble{max-width:90%}
+  body{overflow:hidden}
+  .app{display:block;height:100vh;height:100dvh;position:relative}
+  .side{display:none}
+  .content{height:100%}
+  .top{height:60px;padding:0 16px;padding-top:env(safe-area-inset-top);box-sizing:content-box}
+  .top h1{font-size:19px}
+  .crumb{display:none}
+  .top .kbd,.top .lbl-d{display:none}
+  #main{padding:18px 16px calc(92px + env(safe-area-inset-bottom))}
+  #main.full{padding:10px 14px calc(84px + env(safe-area-inset-bottom))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:14px;gap:11px;flex-direction:column;align-items:flex-start}
+  .stat .ico{width:38px;height:38px}.stat .val{font-size:21px}
+  .cols,.cols.eq,.two{grid-template-columns:1fr}
+  .hero-t{font-size:25px}
+  .card{padding:18px;border-radius:14px}
+  .item{padding:13px 14px}
+  .sugg{grid-template-columns:1fr;margin-top:18px}
+  .sugg button:nth-child(n+5){display:none}
+  .welcome .logo{display:none}.welcome h2{font-size:22px}
+  .msg.ai{max-width:100%}
+  dialog{width:96vw}
+  #bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset-inline:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .bn-i{height:54px;flex-direction:column;gap:3px;border:0;box-shadow:none;background:transparent;color:var(--faint);font-size:11px;font-weight:600;padding:0;border-radius:12px}
+  .bn-i:hover{background:transparent}
+  .bn-i.on{color:var(--accent)}
+  #more{width:100%;max-width:none;max-height:86vh;overflow-y:auto;margin:auto 0 0;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  #more[open]{display:block;animation:sheet .25s ease}
+  @keyframes sheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .more-g{padding:6px 16px 20px}
+  .more-g h4{margin:16px 4px 8px;font-size:12.5px;color:var(--faint);font-weight:600}
+  .more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .more-grid button{height:auto;flex-direction:column;gap:8px;padding:14px 6px;font-size:12.5px;font-weight:600;box-shadow:none;background:var(--surface2)}
+  .more-grid svg{color:var(--accent)}
+  .more-h{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 0}
+  .more-h b{font-size:18px}
+  #cmdk{margin-top:6vh}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
+@media (min-width:901px){.mob-only{display:none!important}}
+@media (max-width:900px){.desk-only{display:none!important}}
+.gi{display:inline-flex;vertical-align:-3px;margin-inline:2px}.gi.ok{color:var(--ok)}.gi.bad{color:var(--bad)}.gi.warn{color:var(--warn)}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="side">
     <div class="brand"><div class="logo">س</div><div><b>سكرتيري</b><small>مساعدك الشخصي</small></div></div>
-    <nav class="tabs" id="tabs"></nav>
+    <nav class="nav" id="tabs"></nav>
+    <div class="side-foot" id="sideFoot"></div>
   </aside>
   <div class="content">
     <header class="top">
-      <div style="display:flex;align-items:center;gap:10px"><div class="logo mob-brand">س</div><h1 id="pageTitle">سكرتيري</h1></div>
-      <button class="sm" onclick="go(cur)">↻ تحديث</button>
+      <div><div class="crumb" id="crumb"></div><h1 id="pageTitle">سكرتيري</h1></div>
+      <div class="top-acts">
+        <button class="sm" onclick="openCmd()" title="بحث سريع (Ctrl+K)"><span id="icSearch"></span><span class="lbl-d">بحث سريع</span><span class="kbd">Ctrl K</span></button>
+        <button class="ib" id="themeBtn" onclick="cycleTheme()" title="الوضع: تلقائي / فاتح / داكن"></button>
+        <button class="ib" id="refBtn" onclick="refresh()" title="تحديث"></button>
+      </div>
     </header>
-    <main id="view"></main>
+    <main id="main"><div class="view" id="view"></div></main>
   </div>
 </div>
+<nav id="bnav"></nav>
+<dialog id="more"></dialog>
+<dialog id="cmdk"><div class="cmd-s"><span id="icCmd"></span><input id="cmdq" placeholder="اكتب اسم القسم…" autocomplete="off"></div><div id="cmdlist"></div></dialog>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 
 <script>
-const TABS = [
-  ['home','🏠 الرئيسية'],['chat','💬 كلّم سكرتيرك'],['approvals','🟡 الموافقات'],['appointments','📅 المواعيد'],['reminders','⏰ التذكيرات'],
-  ['tasks','✅ المهام'],['money','💰 فلوسي'],['bills','🧾 الفواتير'],['documents','🪪 الوثائق'],['occasions','🎂 المناسبات'],
-  ['shopping','🛒 المقاضي'],['goals','🎯 الأهداف'],['trips','✈️ السفر'],['contacts','👥 جهات الاتصال'],['notes','📝 الملاحظات'],
-  ['emails','📧 الإيميل'],['research','🔎 الأبحاث'],['members','🧑‍🔧 الأشخاص'],['runs','📜 سجل الفريق'],['settings','⚙️ الإعدادات']
-];
+
 let cur = location.hash.slice(1) || 'home';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -198,7 +359,12 @@ async function api(url, body, method) {
   if (!r.ok) throw new Error(d.error || ('خطأ ' + r.status));
   return d;
 }
-function toast(msg) { alert(msg); }
+function toast(msg) {
+  const bad = /^\s*(⚠️|⚠|❌)/.test(String(msg));
+  let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = String(msg).replace(/^\s*(✅|⚠️|⚠|❌)\s*/u, '');
+  t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(t._h); t._h = setTimeout(() => { t.className = ''; }, 3400);
+}
 
 // ============ تعريف الأقسام القابلة للإضافة والتعديل ============
 const CAT = ['تموينات','خضار وفواكه','لحوم','منظفات','صيدلية','إلكترونيات','ملابس','أخرى'];
@@ -208,7 +374,7 @@ const E = {
   reminders: { title: 'تذكير', fields: [['text','التذكير'],['at','الوقت','dt'],['repeat','التكرار','select',[['none','بدون'],['daily','يومي'],['weekdays','أيام العمل'],['weekly','أسبوعي'],['monthly','شهري'],['yearly','سنوي']]],['done','منتهي','bool']],
     row: r => [esc(r.text), `${fmtDT(r.at)}${r.repeat && r.repeat !== 'none' ? '<span class="pill">🔁 ' + esc(r.repeat) + '</span>' : ''}${r.done ? '<span class="pill">منتهي</span>' : ''}`] },
   tasks: { title: 'مهمة', fields: [['title','المهمة'],['details','التفاصيل','area'],['due_at','الموعد','dt'],['priority','الأولوية','select',[['normal','عادية'],['high','مهمة'],['urgent','عاجلة'],['low','منخفضة']]],['status','الحالة','select',[['todo','جديدة'],['doing','قيد التنفيذ'],['blocked','معلقة'],['done','منجزة']]],['assignee_id','إسناد لـ','ref:members']],
-    row: r => [`${{urgent:'🔴',high:'🟠',normal:'🔵',low:'⚪'}[r.priority]||''} ${esc(r.title)}`, `${r.due_at ? fmtDT(r.due_at) : 'بدون موعد'}${r.assignee ? ' · ← ' + esc(r.assignee) : ''}<span class="pill ${r.status==='done'?'':r.due_at && new Date(r.due_at) < new Date() ? 'bad' : ''}">${{todo:'جديدة',doing:'قيد التنفيذ',blocked:'معلقة',done:'منجزة ✓'}[r.status]}</span>`],
+    row: r => [`<span class="dot p-${r.priority||'normal'}"></span>${esc(r.title)}`, `${r.due_at ? fmtDT(r.due_at) : 'بدون موعد'}${r.assignee ? ' · ← ' + esc(r.assignee) : ''}<span class="pill ${r.status==='done'?'':r.due_at && new Date(r.due_at) < new Date() ? 'bad' : ''}">${{todo:'جديدة',doing:'قيد التنفيذ',blocked:'معلقة',done:'منجزة ✓'}[r.status]}</span>`],
     quick: r => r.status !== 'done' ? `<button class="sm" onclick="patch('tasks',${r.id},{status:'done'})">✓ خلصت</button>` : '' },
   expenses: { title: 'مصروف', fields: [['amount','المبلغ','num'],['category','التصنيف'],['vendor','الجهة/المتجر'],['date','التاريخ','date'],['note','ملاحظة']],
     row: r => [`${fmtMoney(r.amount)} ر.س — ${esc(r.category || '')}`, `${fmtD(r.date)} · ${esc(r.vendor || '')}${r.note ? ' · ' + esc(r.note) : ''}`] },
@@ -245,16 +411,109 @@ const E = {
       `${fmtDT(r.started_at)} · ${(r.steps||[]).length} خطوة · ${r.status === 'error' ? '<span class="pill bad">خطأ</span>' : '<span class="pill">تم</span>'}<details><summary class="small">التفاصيل</summary><div class="pre small">${(r.steps||[]).map(s => `${s.ok === false ? '❌' : '✔︎'} ${esc(s.tool)} ${esc(JSON.stringify(s.input||{}).slice(0, 160))}`).join('\n')}\n\n${rich(r.output || '')}</div></details>`] }
 };
 
-// ============ التنقل ============
-function renderTabs() {
-  const sp = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
-  $('#tabs').innerHTML = TABS.map(([k, l]) => { const [ic, nm] = sp(l); return `<button class="${k === cur ? 'on' : ''}" onclick="go('${k}')"><span class="ico">${ic}</span><span>${nm}</span></button>`; }).join('');
-  const t = TABS.find(x => x[0] === cur); if (t) { $('#pageTitle').textContent = sp(t[1])[1]; document.title = sp(t[1])[1] + ' · سكرتيري'; }
-  const on = $('#tabs .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+// ============ الأيقونات والتنقل ============
+const IC = {"house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />", "message-circle": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />", "calendar": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" />", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "list-checks": "<path d=\"M13 5h8\" /> <path d=\"M13 12h8\" /> <path d=\"M13 19h8\" /> <path d=\"m3 17 2 2 4-4\" /> <path d=\"m3 7 2 2 4-4\" />", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />", "receipt": "<path d=\"M12 17V7\" /> <path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\" /> <path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" />", "id-card": "<path d=\"M13 19a4 4 0 0 0-8 0\" /> <path d=\"M16 10h2\" /> <path d=\"M16 14h2\" /> <circle cx=\"9\" cy=\"12\" r=\"3\" /> <rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\" />", "cake": "<path d=\"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8\" /> <path d=\"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1\" /> <path d=\"M2 21h20\" /> <path d=\"M7 8v3\" /> <path d=\"M12 8v3\" /> <path d=\"M17 8v3\" /> <path d=\"M7 4h.01\" /> <path d=\"M12 4h.01\" /> <path d=\"M17 4h.01\" />", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" /> <path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" /> <circle cx=\"18\" cy=\"20\" r=\"2\" /> <circle cx=\"8\" cy=\"20\" r=\"2\" />", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "notebook-pen": "<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\" /> <path d=\"M2 6h4\" /> <path d=\"M2 10h4\" /> <path d=\"M2 14h4\" /> <path d=\"M2 18h4\" /> <path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\" />", "mail": "<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\" /> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" />", "search": "<path d=\"m21 21-4.34-4.34\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" />", "users-round": "<path d=\"M18 21a8 8 0 0 0-16 0\" /> <circle cx=\"10\" cy=\"8\" r=\"5\" /> <path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\" />", "scroll-text": "<path d=\"M15 12h-5\" /> <path d=\"M15 8h-5\" /> <path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /> <path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />", "monitor": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /> <line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /> <line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />", "command": "<path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "paperclip": "<path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\" />", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\" /> <path d=\"M20.7 3.3 9.34 14.66\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "bot": "<path d=\"M12 8V4H8\" /> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" /> <path d=\"M2 14h2\" /> <path d=\"M20 14h2\" /> <path d=\"M15 13v2\" /> <path d=\"M9 13v2\" />", "brain": "<path d=\"M12 18V5\" /> <path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\" /> <path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\" /> <path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\" /> <path d=\"M18 18a4 4 0 0 0 2-7.465\" /> <path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\" /> <path d=\"M6 18a4 4 0 0 1-2-7.465\" /> <path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\" />", "trending-up": "<path d=\"M16 7h6v6\" /> <path d=\"m22 7-8.5 8.5-5-5L2 17\" />", "trending-down": "<path d=\"M16 17h6v-6\" /> <path d=\"m22 17-8.5-8.5-5 5L2 7\" />", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <path d=\"M6 12h.01M18 12h.01\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 6v6l4 2\" />", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />", "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /> <path d=\"M7 17 17 7\" />", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "calendar-clock": "<path d=\"M16 2v3\" /> <path d=\"M17 15.5v1.7l1 .625\" /> <path d=\"M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935\" /> <path d=\"M3 9h9.873\" /> <path d=\"M8 2v3\" /> <circle cx=\"17\" cy=\"17\" r=\"5\" />", "circle-dot": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"12\" cy=\"12\" r=\"10\" />", "link-2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2\" /> <path d=\"M15 7h2a5 5 0 1 1 0 10h-2\" /> <line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\" />", "menu": "<path d=\"M4 5h16\" /> <path d=\"M4 12h16\" /> <path d=\"M4 19h16\" />"};
+const svg = (n, s = 18, cls = '') => `<svg class="i ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+const NAV = [
+  ['', [['home', 'الرئيسية', 'house'], ['chat', 'كلّم سكرتيرك', 'message-circle'], ['approvals', 'الموافقات', 'shield-check']]],
+  ['التخطيط', [['appointments', 'المواعيد', 'calendar'], ['reminders', 'التذكيرات', 'bell'], ['tasks', 'المهام', 'list-checks'], ['goals', 'الأهداف', 'target'], ['trips', 'السفر', 'plane'], ['occasions', 'المناسبات', 'cake']]],
+  ['المال', [['money', 'فلوسي', 'wallet'], ['bills', 'الفواتير', 'receipt']]],
+  ['الحياة', [['shopping', 'المقاضي', 'shopping-cart'], ['documents', 'الوثائق', 'id-card'], ['contacts', 'جهات الاتصال', 'users'], ['notes', 'الملاحظات', 'notebook-pen']]],
+  ['الفريق', [['emails', 'الإيميل', 'mail'], ['research', 'الأبحاث', 'search'], ['members', 'الأشخاص', 'users-round'], ['runs', 'سجل الفريق', 'scroll-text']]]
+];
+const SETTINGS_TAB = ['settings', 'الإعدادات', 'settings'];
+const TABS = NAV.flatMap(g => g[1]).concat([SETTINGS_TAB]);
+const GROUP_OF = { settings: 'النظام' };
+NAV.forEach(([g, items]) => items.forEach(([k]) => { GROUP_OF[k] = g; }));
+const MOBILE_TABS = [['home', 'الرئيسية', 'house'], ['chat', 'سكرتيرك', 'message-circle'], ['tasks', 'المهام', 'list-checks'], ['money', 'فلوسي', 'wallet']];
+const ENT_ICON = { appointments: 'calendar', reminders: 'bell', tasks: 'list-checks', expenses: 'banknote', income: 'trending-up', bills: 'receipt', documents: 'id-card', occasions: 'cake', shopping: 'shopping-cart', goals: 'target', trips: 'plane', contacts: 'users', notes: 'notebook-pen', emails: 'mail', research: 'search', members: 'users-round', runs: 'scroll-text' };
+const LEAD_EMO = /^\s*(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*)+\s*/u;
+let SB = null, apCount = 0;
+
+function chipStatus() {
+  if (!SB) return '';
+  const c = [], t = SB.telegram || {}, w = SB.whatsapp || {};
+  c.push(`<span class="chip"><i class="sd ${t.error ? 'bad' : t.enabled && t.linked ? 'ok' : 'warn'}"></i>تيليجرام</span>`);
+  if (w.enabled) c.push(`<span class="chip"><i class="sd ${w.connected ? 'ok' : 'warn'}"></i>واتساب</span>`);
+  return c.join('');
 }
+function renderTabs() {
+  const item = ([k, l, ic]) => `<button class="nav-i ${k === cur ? 'on' : ''}" onclick="go('${k}')">${svg(ic, 19)}<span>${l}</span>${k === 'approvals' && apCount ? `<em class="nb">${apCount}</em>` : ''}</button>`;
+  $('#tabs').innerHTML = NAV.map(([g, items]) => `${g ? `<div class="nav-g">${g}</div>` : ''}${items.map(item).join('')}`).join('');
+  $('#sideFoot').innerHTML = `<div class="status-l">${chipStatus()}</div>${item(SETTINGS_TAB)}`;
+  const inMobile = MOBILE_TABS.some(t => t[0] === cur);
+  $('#bnav').innerHTML = MOBILE_TABS.map(([k, l, ic]) => `<button class="bn-i ${k === cur ? 'on' : ''}" onclick="go('${k}')">${svg(ic, 22)}<span>${l}</span></button>`).join('')
+    + `<button class="bn-i ${!inMobile ? 'on' : ''}" onclick="openMore()">${svg('layout-grid', 22)}<span>المزيد</span></button>`;
+  const on = $('#tabs .on'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function openMore() {
+  const grp = (g, items) => `<h4>${g || 'الأساسية'}</h4><div class="more-grid">${items.map(([k, l, ic]) => `<button onclick="go('${k}')">${svg(ic, 22)}<span>${l}</span></button>`).join('')}</div>`;
+  $('#more').innerHTML = `<div class="more-h"><b>كل الأقسام</b><button class="ib" onclick="$('#more').close()">${svg('x', 20)}</button></div><div class="more-g">${NAV.map(([g, items]) => grp(g, items)).join('')}${grp('النظام', [SETTINGS_TAB])}</div>`;
+  $('#more').showModal();
+}
+function closeSheets() { const m = $('#more'); if (m && m.open) m.close(); const c = $('#cmdk'); if (c && c.open) c.close(); }
+async function loadStatus() {
+  try { const [o, ap] = await Promise.all([api('/api/overview'), api('/api/approvals').catch(() => [])]); SB = o.status; apCount = ap.length; } catch (_) {}
+  renderTabs();
+}
+function refresh() { go(cur); loadStatus(); }
+
+// الوضع الفاتح/الداكن
+let theme = 'auto'; try { theme = localStorage.getItem('theme') || 'auto'; } catch (_) {}
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  const b = $('#themeBtn'); if (b) b.innerHTML = svg(theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'monitor', 19);
+  try { localStorage.setItem('theme', theme); } catch (_) {}
+}
+function cycleTheme() { theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme] || 'auto'; applyTheme(); toast({ auto: 'الوضع: تلقائي (حسب جهازك)', light: 'الوضع: فاتح', dark: 'الوضع: داكن' }[theme]); }
+
+// البحث السريع (Ctrl+K)
+let cmdSel = 0;
+function cmdItems() { const q = ($('#cmdq').value || '').trim().toLowerCase(); return TABS.filter(t => !q || t[1].toLowerCase().includes(q) || t[0].includes(q) || (GROUP_OF[t[0]] || '').includes(q)); }
+function cmdRender() {
+  const items = cmdItems(); cmdSel = Math.min(cmdSel, Math.max(0, items.length - 1));
+  $('#cmdlist').innerHTML = items.map(([k, l, ic], i) => `<button class="cmd-i ${i === cmdSel ? 'on' : ''}" onclick="cmdGo('${k}')">${svg(ic, 18)}<span>${l}</span><em>${GROUP_OF[k] || ''}</em></button>`).join('') || '<div class="empty-s">ما لقيت شي</div>';
+  const on = $('#cmdlist .on'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function cmdGo(k) { $('#cmdk').close(); go(k); }
+function openCmd() { $('#cmdq').value = ''; cmdSel = 0; cmdRender(); $('#cmdk').showModal(); $('#cmdq').focus(); }
+
+// تنظيف الإيموجي: نحوّل الرموز الملونة لنقاط وأيقونات خطية بشكل موحّد
+const GLY = { '🟢': ['d', 'ok'], '🔴': ['d', 'bad'], '🟡': ['d', 'warn'], '⚪': ['d', ''], '✅': ['i', 'circle-check', 'ok'], '❌': ['i', 'x', 'bad'], '⚠️': ['i', 'triangle-alert', 'warn'], '⚠': ['i', 'triangle-alert', 'warn'], '📎': ['i', 'paperclip', ''] };
+const GLY_RE = /(🟢|🔴|🟡|⚪|✅|❌|⚠️|⚠|📎)/u;
+let decorating = false;
+function decorate(root) {
+  if (decorating || !root) return; decorating = true;
+  try {
+    root.querySelectorAll('h2,h3,button,.notice b').forEach(el => { const n = el.firstChild; if (n && n.nodeType === 3) { const s = n.nodeValue.replace(LEAD_EMO, ''); if (s !== n.nodeValue && s.trim()) n.nodeValue = s; } });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => { const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|CODE|TITLE)$/.test(p.nodeName)) return NodeFilter.FILTER_REJECT; return GLY_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; } });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const frag = document.createDocumentFragment();
+      n.nodeValue.split(GLY_RE).forEach(part => {
+        const g = GLY[part];
+        if (!g) { if (part) frag.appendChild(document.createTextNode(part)); return; }
+        const s = document.createElement('span');
+        if (g[0] === 'd') { s.className = 'gi'; s.innerHTML = `<i class="sd ${g[1]}"></i>`; } else { s.className = 'gi ' + g[2]; s.innerHTML = svg(g[1], 16); }
+        frag.appendChild(s);
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
+  } finally { decorating = false; }
+}
+
+const SK = '<div class="sk"><i></i><i></i><i></i></div>';
+const notice = (type, html) => `<div class="notice ${type}">${svg(type === 'ok' ? 'circle-check' : type === 'info' ? 'info' : 'triangle-alert', 19)}<div>${html}</div></div>`;
+const emptyState = (ic, title, sub, cta = '') => `<div class="empty"><div class="eic">${svg(ic, 26)}</div><b>${title}</b>${sub}${cta ? `<div style="margin-top:16px">${cta}</div>` : ''}</div>`;
+
 async function go(k) {
-  cur = k; location.hash = k; renderTabs();
-  const v = $('#view'); v.innerHTML = '<div class="empty">⏳</div>';
+  if (!TABS.some(t => t[0] === k)) k = 'home';
+  cur = k; if (location.hash.slice(1) !== k) location.hash = k;
+  closeSheets(); renderTabs();
+  const t = TABS.find(x => x[0] === k);
+  $('#pageTitle').textContent = t[1]; $('#crumb').textContent = GROUP_OF[k] || 'سكرتيري'; document.title = t[1] + ' · سكرتيري';
+  const v = $('#view'); v.className = 'view v-' + k; $('#main').classList.toggle('full', k === 'chat'); $('#main').scrollTop = 0;
+  v.innerHTML = SK;
   try {
     if (k === 'home') return await home(v);
     if (k === 'chat') return await chat(v);
@@ -262,34 +521,44 @@ async function go(k) {
     if (k === 'money') return await money(v);
     if (k === 'settings') return await settings(v);
     if (E[k]) return await list(v, k);
-  } catch (e) { v.innerHTML = `<div class="banner warn">⚠️ ${esc(e.message)}</div>`; }
+  } catch (e) { v.innerHTML = notice('warn', esc(e.message)); }
 }
 
 // ============ الرئيسية ============
+const AGI = { '🧠': 'brain', '📅': 'calendar', '✈️': 'plane', '💰': 'wallet', '🛒': 'shopping-cart', '✍️': 'notebook-pen', '🎯': 'target', '🔎': 'search', '💬': 'message-circle', '📋': 'list-checks', '🩺': 'sparkles', '🌐': 'link-2', '🛠️': 'settings', '🏛️': 'id-card' };
+const briefHtml = t => String(t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => `<p>${rich(l.replace(LEAD_EMO, ''))}</p>`).join('');
 async function home(v) {
   const [o, brief] = await Promise.all([api('/api/overview'), api('/api/quick/today')]);
-  const k = o.kpi, st = o.status;
-  let banners = '';
-  const wa = st.whatsapp || {};
-  if (wa.enabled && !wa.connected) banners += `<div class="banner warn">💬 <b>اربط واتساب السكرتير:</b> افتح <a href="#settings" onclick="go('settings')">الإعدادات</a> ← واتساب وامسح رمز QR من جوال رقم السكرتير.</div>`;
-  else if (wa.connected) banners += `<div class="banner ok">💬 واتساب السكرتير متصل — كلمه من رقمك الشخصي بأي وقت.</div>`;
-  if (st.telegram.error) banners += `<div class="banner warn">⚠️ <b>تيليجرام ما يوصل من هذا الجهاز:</b> <code>${esc(st.telegram.error)}</code>${st.telegram.last_ok ? '' : ' — ولا مرة نجح الاتصال'}. صوّر هالسطر لمبرمجك.</div>`;
-  if (!st.telegram.enabled) banners += `<div class="banner warn">📱 <b>تنبيهات تيليجرام:</b> اربط بوتك من <a href="#settings" onclick="go('settings')">الإعدادات</a> ← تيليجرام.</div>`;
-  else if (!st.telegram.linked) banners += `<div class="banner warn">📱 <b>خطوة أخيرة:</b> ${st.telegram.bot ? `<a href="https://t.me/${esc(st.telegram.bot)}?start=${esc(st.telegram.pair_code)}" target="_blank"><b>اضغط هنا</b></a> وبعدين «Start» في تيليجرام` : `أرسل لبوتك: <code>/start ${esc(st.telegram.pair_code)}</code>`}</div>`;
-  else banners += `<div class="banner ok">📱 تيليجرام مربوط — كلم سكرتيرك من هناك بأي وقت.</div>`;
-  if (!st.profile_set) banners += `<div class="banner warn">👤 عرّف سكرتيرك عليك (اسمك، عائلتك، تفضيلاتك) من <a href="#settings" onclick="go('settings')">الإعدادات</a> عشان يخدمك أحسن.</div>`;
-  const K = (label, val, alert) => `<div class="kpi ${alert ? 'alert' : ''}"><span>${label}</span><b>${val}</b></div>`;
-  v.innerHTML = banners + `
-  <div class="grid kpis">
-    ${K('صرفت هالشهر', fmtMoney(k.spent))}${K('الدخل', fmtMoney(k.income))}${K('الصافي', fmtMoney(k.net))}${K('التزامات شهرية', fmtMoney(k.commitments))}
-    ${K('مواعيد اليوم', k.appointments_today)}${K('مهام مفتوحة', k.open_tasks + (k.overdue_tasks ? ` <small style="color:var(--bad)">(${k.overdue_tasks} متأخرة)</small>` : ''), k.overdue_tasks)}
-    ${K('فواتير خلال أسبوع', k.bills_soon, k.bills_soon)}${K('وثائق تنتهي قريباً', k.docs_expiring, k.docs_expiring)}
+  SB = o.status; renderTabs();
+  const k = o.kpi, st = o.status, wa = st.whatsapp || {}, tg = st.telegram || {};
+  const warns = [];
+  if (wa.enabled && !wa.connected) warns.push(notice('warn', `<b>اربط واتساب السكرتير</b>افتح <a href="#settings" onclick="go('settings')">الإعدادات</a> وامسح رمز QR من جوال رقم السكرتير.`));
+  if (tg.error) warns.push(notice('warn', `<b>تيليجرام ما يوصل من هذا الجهاز</b><code>${esc(tg.error)}</code>${tg.last_ok ? '' : ' — ولا مرة نجح الاتصال'}. صوّر هالسطر لمبرمجك.`));
+  if (!tg.enabled) warns.push(notice('warn', `<b>تنبيهات تيليجرام</b>اربط بوتك من <a href="#settings" onclick="go('settings')">الإعدادات</a>.`));
+  else if (!tg.linked) warns.push(notice('warn', `<b>خطوة أخيرة لربط تيليجرام</b>${tg.bot ? `<a href="https://t.me/${esc(tg.bot)}?start=${esc(tg.pair_code)}" target="_blank">اضغط هنا</a> وبعدين «Start» في تيليجرام` : `أرسل لبوتك: <code>/start ${esc(tg.pair_code)}</code>`}`));
+  if (!st.profile_set) warns.push(notice('info', `<b>عرّف سكرتيرك عليك</b>اسمك وعائلتك وتفضيلاتك من <a href="#settings" onclick="go('settings')">الإعدادات</a> عشان يخدمك أحسن.`));
+  const S = (ic, label, val, o2 = {}) => `<div class="stat ${o2.tone || ''}"><div class="ico">${svg(ic, 21)}</div><div><div class="lbl">${label}</div><div class="val">${val}${o2.unit ? `<small>${o2.unit}</small>` : ''}</div>${o2.sub ? `<div class="sub">${o2.sub}</div>` : ''}</div></div>`;
+  const h = new Date(Date.now() + 3 * 3600e3).getUTCHours();
+  const greet = h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مساء الخير';
+  const date = new Date().toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  v.innerHTML = `<div class="hero"><div><h2 class="hero-t">${greet}</h2><div class="hero-s">${date}</div></div><div class="chips">${chipStatus()}</div></div>
+  ${warns.join('')}
+  <div class="sec-h">الوضع المالي هالشهر</div>
+  <div class="stats">
+    ${S('banknote', 'صرفت هالشهر', fmtMoney(k.spent), { unit: 'ر.س' })}${S('trending-up', 'الدخل', fmtMoney(k.income), { unit: 'ر.س', tone: 'pos' })}
+    ${S('wallet', 'الصافي', fmtMoney(k.net), { unit: 'ر.س', tone: k.net < 0 ? 'neg' : 'pos' })}${S('receipt', 'التزامات شهرية', fmtMoney(k.commitments), { unit: 'ر.س' })}
   </div>
-  <div class="grid two">
-    <div class="card"><div class="pre">${rich(brief.text)}</div></div>
+  <div class="sec-h">اليوم والمتابعة</div>
+  <div class="stats">
+    ${S('calendar-clock', 'مواعيد اليوم', k.appointments_today)}${S('list-checks', 'مهام مفتوحة', k.open_tasks, { tone: k.overdue_tasks ? 'alert' : '', sub: k.overdue_tasks ? k.overdue_tasks + ' متأخرة' : '' })}
+    ${S('clock', 'فواتير خلال أسبوع', k.bills_soon, { tone: k.bills_soon ? 'alert' : '' })}${S('id-card', 'وثائق تنتهي قريباً', k.docs_expiring, { tone: k.docs_expiring ? 'alert' : '' })}
+  </div>
+  <div style="height:22px"></div>
+  <div class="cols">
+    <div class="card"><div class="card-h"><h3>ملخص اليوم</h3></div><div class="brief">${briefHtml(brief.text)}</div></div>
     <div>
-      <div class="card"><h2>فريقك</h2><div class="grid" style="gap:12px">${o.team.map(a => `<div class="agent"><div class="ic">${a.icon}</div><div><h3>${esc(a.name)}</h3><div class="meta">${esc(a.role)}</div><div class="meta">${a.runs_today ? '● ' + a.runs_today + ' مهمة اليوم' : a.last ? 'آخر شغل: ' + fmtDT(a.last) : 'جاهز'}</div></div></div>`).join('')}</div></div>
-      <div class="card"><h2>آخر النشاط</h2><div class="feed">${o.activity.map(a => `<div>${esc(a.text)}<div class="meta">${fmtDT(a.at)}</div></div>`).join('') || '<div class="meta">ما فيه نشاط للحين</div>'}</div></div>
+      <div class="card"><div class="card-h"><h3>فريقك</h3></div>${o.team.map(a => `<div class="person"><div class="av">${svg(AGI[a.icon] || 'bot', 20)}</div><div><h4>${esc(a.name)}</h4><div class="meta">${esc(a.role)}</div><div class="meta">${a.runs_today ? '<i class="sd ok"></i> ' + a.runs_today + ' مهمة اليوم' : a.last ? 'آخر شغل: ' + fmtDT(a.last) : 'جاهز'}</div></div></div>`).join('')}</div>
+      <div class="card"><div class="card-h"><h3>آخر النشاط</h3></div><div class="tl">${o.activity.map(a => `<div>${esc(a.text)}<div class="meta">${fmtDT(a.at)}</div></div>`).join('') || '<div class="meta">ما فيه نشاط للحين</div>'}</div></div>
     </div>
   </div>`;
 }
@@ -297,54 +566,73 @@ async function home(v) {
 // ============ المحادثة ============
 const CHIPS = ['وش عندي اليوم؟', 'ذكرني بكرة 9 الصبح أتصل بالبنك', 'كم صرفت هالشهر وعلى وش؟', 'ضيف للمقاضي: حليب، خبز، بيض', 'أبي رحلة لجدة الخميس الجاي وأرجع السبت', 'قارن لي أسعار سماعات AirPods Pro', 'وش آخر إيميلاتي المهمة؟', 'اكتب لي رسالة تهنئة بالعيد للأهل'];
 let pendingFile = null;
+const msgHtml = (role, html, id) => role === 'me'
+  ? `<div class="msg me"><div class="bubble me">${html}</div></div>`
+  : `<div class="msg ai"${id ? ` id="${id}"` : ''}><div class="av">${svg('sparkles', 16)}</div><div class="bubble ai">${html}</div></div>`;
+const useChip = b => { const m = $('#msg'); m.value = b.dataset.t; autosize(m); m.focus(); };
+const autosize = el => { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 180) + 'px'; };
 async function chat(v) {
   const hist = await api('/api/owner');
-  v.innerHTML = `<div class="card"><div class="chat" id="chatbox">${hist.map(m => `<div class="bubble ${m.role === 'owner' ? 'me' : 'ai'}">${rich(m.text)}</div>`).join('') || '<div class="empty">قل لي أي شي تبيه... صغير أو كبير 👇</div>'}</div>
-    <div class="chips">${CHIPS.map(c => `<button onclick="$('#msg').value=this.textContent;$('#msg').focus()">${esc(c)}</button>`).join('')}</div>
-    <div class="compose"><label class="sm" style="cursor:pointer;padding:10px;border:1px solid var(--line);border-radius:10px" title="أرفق صورة أو PDF">📎<input type="file" accept="image/*,application/pdf" hidden onchange="pickFile(this)"></label>
-    <textarea id="msg" rows="1" placeholder="اكتب طلبك..." onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();send()}"></textarea>
-    <button class="primary" onclick="send()">إرسال</button></div><div class="small" id="filelabel"></div></div>`;
+  const empty = !hist.length;
+  const chip = c => `<button data-t="${esc(c)}" onclick="useChip(this)">${esc(c)}</button>`;
+  v.innerHTML = `<div class="chat-shell"><div class="chat" id="chatbox">${empty
+    ? `<div class="welcome"><div class="logo">س</div><h2>كيف أقدر أساعدك؟</h2><div class="meta">قل لي أي شي تبيه… صغير أو كبير، وفريقي ينفذه.</div><div class="sugg">${CHIPS.slice(0, 6).map(c => `<button data-t="${esc(c)}" onclick="useChip(this)">${svg('sparkles', 17)}<span>${esc(c)}</span></button>`).join('')}</div></div>`
+    : hist.map(m => msgHtml(m.role === 'owner' ? 'me' : 'ai', rich(m.text))).join('')}</div>
+    ${empty ? '' : `<div class="chips-row">${CHIPS.map(chip).join('')}</div>`}
+    <div class="composer"><label class="ib" title="أرفق صورة أو PDF">${svg('paperclip', 20)}<input type="file" accept="image/*,application/pdf" onchange="pickFile(this)"></label>
+      <textarea id="msg" rows="1" placeholder="اكتب طلبك لسكرتيرك…" oninput="autosize(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();send()}"></textarea>
+      <button class="primary send" onclick="send()" title="إرسال">${svg('send', 19)}</button></div>
+    <div class="file-l" id="filelabel"></div></div>`;
   const box = $('#chatbox'); box.scrollTop = box.scrollHeight;
 }
 function pickFile(inp) {
   const f = inp.files[0]; if (!f) return;
   if (f.size > 15e6) return toast('الملف كبير (الحد 15MB)');
   const r = new FileReader();
-  r.onload = () => { pendingFile = { type: f.type, data: String(r.result).split(',')[1], name: f.name }; $('#filelabel').textContent = '📎 ' + f.name; };
+  r.onload = () => { pendingFile = { type: f.type, data: String(r.result).split(',')[1], name: f.name }; $('#filelabel').textContent = '📎 ' + f.name; decorate($('#filelabel')); };
   r.readAsDataURL(f);
 }
 async function send() {
   const t = $('#msg').value.trim(); if (!t && !pendingFile) return;
-  const box = $('#chatbox'); if (box.querySelector('.empty')) box.innerHTML = '';
-  box.insertAdjacentHTML('beforeend', `<div class="bubble me">${rich(t || '')}${pendingFile ? '<br>📎 ' + esc(pendingFile.name) : ''}</div><div class="bubble ai wait" id="w">⏳ الفريق يشتغل...</div>`);
-  box.scrollTop = box.scrollHeight; $('#msg').value = '';
+  const box = $('#chatbox'); const wel = box.querySelector('.welcome'); if (wel) wel.remove();
+  box.insertAdjacentHTML('beforeend', msgHtml('me', rich(t || '') + (pendingFile ? '<br>📎 ' + esc(pendingFile.name) : '')) + msgHtml('ai', '<span class="typing"><i></i><i></i><i></i></span>', 'w'));
+  box.scrollTop = box.scrollHeight; $('#msg').value = ''; autosize($('#msg'));
   const file = pendingFile; pendingFile = null; $('#filelabel').textContent = '';
-  try { const r = await api('/api/owner', { text: t, file }); $('#w').outerHTML = `<div class="bubble ai">${rich(r.reply)}</div>`; }
-  catch (e) { $('#w').outerHTML = `<div class="bubble ai">⚠️ ${esc(e.message)}</div>`; }
+  try { const r = await api('/api/owner', { text: t, file }); $('#w').outerHTML = msgHtml('ai', rich(r.reply)); }
+  catch (e) { $('#w').outerHTML = msgHtml('ai', '⚠️ ' + esc(e.message)); }
   box.scrollTop = box.scrollHeight;
 }
 
 // ============ الموافقات ============
 async function approvals(v) {
   const list = await api('/api/approvals');
-  v.innerHTML = list.length ? list.map(a => `<div class="card"><div class="meta">#${a.id} · ${fmtDT(a.created_at)}</div><div class="pre">${esc(a.summary)}</div>
-    <textarea id="ed${a.id}" placeholder="(اختياري) عدّل النص قبل الموافقة"></textarea>
-    <div class="acts" style="margin-top:8px"><button class="primary" onclick="decideAp(${a.id},true)">✅ موافق</button><button class="danger" onclick="decideAp(${a.id},false)">❌ رفض</button></div></div>`).join('')
-    : '<div class="empty">ما فيه شي ينتظر موافقتك ✅</div>';
+  apCount = list.length; renderTabs();
+  v.innerHTML = list.length ? list.map(a => `<div class="card"><div class="card-h"><div><span class="pill" style="margin:0">#${a.id}</span> <span class="meta">${fmtDT(a.created_at)}</span></div></div><div class="pre">${esc(a.summary)}</div>
+    <div class="field" style="margin:14px 0 0"><textarea id="ed${a.id}" rows="2" placeholder="عدّل النص قبل الموافقة (اختياري)"></textarea></div>
+    <div class="acts-r"><button class="primary" onclick="decideAp(${a.id},true)">${svg('check', 17)}موافق</button><button class="danger" onclick="decideAp(${a.id},false)">${svg('x', 17)}رفض</button></div></div>`).join('')
+    : emptyState('shield-check', 'كل شي تمام', 'ما فيه شي ينتظر موافقتك.');
 }
 async function decideAp(id, ok) { const r = await api('/api/approvals/' + id, { approve: ok, text: ($('#ed' + id).value || '').trim() || undefined }); toast(r.message); go('approvals'); }
 
 // ============ قوائم عامة ============
+const iconBtn = (ic, title, onclick, cls = '') => `<button class="ib ${cls}" title="${title}" onclick='${onclick}'>${svg(ic, 17)}</button>`;
+function itemRow(lead, t, m, acts) { return `<div class="item"><div class="lead">${svg(lead, 19)}</div><div class="body"><div class="t">${t}</div><div class="meta">${m}</div></div><div class="acts">${acts}</div></div>`; }
 async function list(v, ent, q) {
   const def = E[ent];
   const rows = await api(`/api/e/${ent}${q ? '?q=' + encodeURIComponent(q) : ''}`);
-  v.innerHTML = `<div class="toolbar"><input id="q" placeholder="بحث..." value="${esc(q || '')}" onkeydown="if(event.key==='Enter')list($('#view'),'${ent}',this.value)">
-    ${def.noAdd ? '' : `<button class="primary" onclick="edit('${ent}')">+ ${def.title}</button>`}
-    ${ent === 'shopping' ? `<button onclick="clearShopping()">🧹 امسح المشترى</button>` : ''}</div>
-    ${def.note ? `<div class="small" style="margin-bottom:8px">${esc(def.note)}</div>` : ''}
-    ${rows.length ? rows.map(r => { const [t, m] = def.row(r); return `<div class="card"><div class="row"><div style="min-width:0;flex:1"><div class="t">${t}</div><div class="meta">${m}</div></div>
-      <div class="acts">${def.quick ? def.quick(r) : ''}${def.noEdit ? '' : `<button class="sm" onclick='edit("${ent}", ${JSON.stringify(r).replace(/'/g, "&#39;")})'>✎</button>`}${['runs','emails','research'].includes(ent) ? '' : `<button class="sm danger" onclick="del('${ent}',${r.id})">🗑</button>`}</div></div></div>`; }).join('')
-      : `<div class="empty">ما فيه شي للحين.${def.noAdd ? '' : ' أضف من الزر فوق، أو قلها لسكرتيرك بالكلام 🙂'}</div>`}`;
+  const lead = ENT_ICON[ent] || 'circle-dot';
+  v.innerHTML = `<div class="toolbar"><div class="search">${svg('search', 18)}<input id="q" placeholder="بحث…" value="${esc(q || '')}" onkeydown="if(event.key==='Enter')list($('#view'),'${ent}',this.value)"></div>
+    ${ent === 'shopping' ? `<button onclick="clearShopping()">${svg('trash-2', 17)}امسح المشترى</button>` : ''}
+    ${def.noAdd ? '' : `<button class="primary" onclick="edit('${ent}')">${svg('plus', 18)}${def.title}</button>`}</div>
+    ${def.note ? `<div class="small" style="margin-bottom:12px">${esc(def.note)}</div>` : ''}
+    ${rows.length ? `<div class="card list">${rows.map(r => {
+      const [t, m] = def.row(r);
+      const acts = (def.quick ? def.quick(r) : '')
+        + (def.noEdit ? '' : iconBtn('pencil', 'تعديل', `edit("${ent}", ${JSON.stringify(r).replace(/'/g, '&#39;')})`))
+        + (['runs', 'emails', 'research'].includes(ent) ? '' : iconBtn('trash-2', 'حذف', `del("${ent}",${r.id})`, 'd'));
+      return itemRow(lead, String(t).replace(LEAD_EMO, ''), m, acts);
+    }).join('')}</div>`
+      : emptyState(lead, 'ما فيه شي للحين', def.noAdd ? '' : 'أضف من الزر فوق، أو قلها لسكرتيرك بالكلام.')}`;
 }
 let members = null;
 async function edit(ent, r = {}) {
@@ -383,20 +671,23 @@ async function clearShopping() { const rows = (await api('/api/e/shopping')).fil
 async function money(v) {
   const [r, exp, inc, s] = await Promise.all([api('/api/finance'), api('/api/e/expenses'), api('/api/e/income'), api('/api/settings')]);
   const cats = [...r.by_category, ...r.budgets_unused];
-  v.innerHTML = `<div class="grid kpis">
-    <div class="kpi"><span>الدخل</span><b>${fmtMoney(r.income)}</b></div><div class="kpi"><span>المصروف</span><b>${fmtMoney(r.spent)}</b></div>
-    <div class="kpi"><span>الصافي</span><b style="color:${r.net < 0 ? 'var(--bad)' : 'var(--good)'}">${fmtMoney(r.net)}</b></div><div class="kpi"><span>التزامات شهرية</span><b>${fmtMoney(r.monthly_commitments)}</b></div></div>
-  <div class="grid two">
-    <div class="card"><h2>المصروف حسب التصنيف <span class="small">(${r.period.from} ← ${r.period.to})</span></h2>
-      ${cats.length ? cats.map(c => { const pct = c.budget ? Math.min(100, Math.round(c.spent / c.budget * 100)) : null; return `<div style="margin-bottom:10px"><div class="row"><span>${esc(c.category)}</span><span>${fmtMoney(c.spent)}${c.budget ? ' / ' + fmtMoney(c.budget) : ''}</span></div>${c.budget ? `<div class="bar ${c.spent > c.budget ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}</div>`; }).join('') : '<div class="meta">ما فيه مصروفات هالشهر</div>'}
-      <button class="sm" onclick="editBudgets()">✎ الميزانيات</button>
-      ${Object.keys(r.accounts || {}).length ? `<h2 style="margin-top:16px">الأرصدة (من رسائل البنك)</h2>${Object.entries(r.accounts).map(([k, a]) => `<div class="row"><span>${esc(k)}</span><b>${fmtMoney(a.balance)}</b></div><div class="meta">${fmtDT(a.at)}</div>`).join('')}` : ''}
+  const S = (ic, label, val, tone) => `<div class="stat ${tone || ''}"><div class="ico">${svg(ic, 21)}</div><div><div class="lbl">${label}</div><div class="val">${val}<small>ر.س</small></div></div></div>`;
+  const J = x => JSON.stringify(x).replace(/'/g, '&#39;');
+  const expRow = x => itemRow('banknote', `${fmtMoney(x.amount)} ر.س — ${esc(x.category || '')}`, `${fmtD(x.date)} · ${esc(x.vendor || '')}${x.note ? ' · ' + esc(x.note) : ''}`, iconBtn('pencil', 'تعديل', `edit("expenses", ${J(x)})`) + iconBtn('trash-2', 'حذف', `del("expenses",${x.id})`, 'd'));
+  const incRow = x => itemRow('trending-up', `+${fmtMoney(x.amount)} ر.س — ${esc(x.source || '')}`, fmtD(x.date), iconBtn('trash-2', 'حذف', `del("income",${x.id})`, 'd'));
+  v.innerHTML = `<div class="stats">${S('trending-up', 'الدخل', fmtMoney(r.income), 'pos')}${S('banknote', 'المصروف', fmtMoney(r.spent))}${S('wallet', 'الصافي', fmtMoney(r.net), r.net < 0 ? 'neg' : 'pos')}${S('receipt', 'التزامات شهرية', fmtMoney(r.monthly_commitments))}</div>
+  <div class="toolbar tight" style="margin-top:18px"><button class="primary" onclick="edit('expenses')">${svg('plus', 18)}مصروف</button><button onclick="edit('income')">${svg('plus', 18)}دخل</button><button onclick="go('bills')">${svg('receipt', 17)}الفواتير والاشتراكات</button></div>
+  <div class="cols">
+    <div class="card"><div class="card-h"><h3>المصروف حسب التصنيف <span class="meta">(${r.period.from} ← ${r.period.to})</span></h3><button class="sm" onclick="editBudgets()">${svg('pencil', 15)}الميزانيات</button></div>
+      ${cats.length ? cats.map(c => { const pct = c.budget ? Math.min(100, Math.round(c.spent / c.budget * 100)) : null; return `<div class="cat"><div class="cat-h"><span>${esc(c.category)}</span><span class="num">${fmtMoney(c.spent)}${c.budget ? ' / ' + fmtMoney(c.budget) : ''}</span></div>${c.budget ? `<div class="bar ${c.spent > c.budget ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}</div>`; }).join('') : '<div class="meta">ما فيه مصروفات هالشهر</div>'}
+      ${Object.keys(r.accounts || {}).length ? `<hr><div class="card-h"><h3>الأرصدة (من رسائل البنك)</h3></div>${Object.entries(r.accounts).map(([k, a]) => `<div class="row" style="margin-bottom:8px"><div><b>${esc(k)}</b><div class="meta">${fmtDT(a.at)}</div></div><b class="num">${fmtMoney(a.balance)}</b></div>`).join('')}` : ''}
     </div>
-    <div class="card"><h2>أكبر المصاريف</h2>${r.biggest.map(b => `<div class="row" style="margin-bottom:6px"><span>${esc(b.vendor || b.category)}<div class="meta">${fmtD(b.date)} · ${esc(b.category)}</div></span><b>${fmtMoney(b.amount)}</b></div>`).join('') || '<div class="meta">—</div>'}</div>
+    <div class="card"><div class="card-h"><h3>أكبر المصاريف</h3></div>${r.biggest.map(b => `<div class="row" style="margin-bottom:12px"><div><b>${esc(b.vendor || b.category)}</b><div class="meta">${fmtD(b.date)} · ${esc(b.category)}</div></div><b class="num">${fmtMoney(b.amount)}</b></div>`).join('') || '<div class="meta">—</div>'}</div>
   </div>
-  <div class="toolbar" style="margin-top:6px"><button class="primary" onclick="edit('expenses')">+ مصروف</button><button onclick="edit('income')">+ دخل</button><button onclick="go('bills')">🧾 الفواتير والاشتراكات</button></div>
-  <div class="grid two"><div><h2>آخر المصروفات</h2>${exp.slice(0, 40).map(x => `<div class="card"><div class="row"><div><div class="t">${fmtMoney(x.amount)} — ${esc(x.category || '')}</div><div class="meta">${fmtD(x.date)} · ${esc(x.vendor || '')}${x.note ? ' · ' + esc(x.note) : ''}</div></div><div class="acts"><button class="sm" onclick='edit("expenses", ${JSON.stringify(x).replace(/'/g, "&#39;")})'>✎</button><button class="sm danger" onclick="del('expenses',${x.id})">🗑</button></div></div></div>`).join('') || '<div class="empty">—</div>'}</div>
-  <div><h2>الدخل</h2>${inc.slice(0, 20).map(x => `<div class="card"><div class="row"><div><div class="t">+${fmtMoney(x.amount)} — ${esc(x.source || '')}</div><div class="meta">${fmtD(x.date)}</div></div><button class="sm danger" onclick="del('income',${x.id})">🗑</button></div></div>`).join('') || '<div class="empty">—</div>'}</div></div>`;
+  <div class="cols eq">
+    <div><div class="sec-h">آخر المصروفات</div>${exp.length ? `<div class="card list">${exp.slice(0, 40).map(expRow).join('')}</div>` : emptyState('banknote', 'ما فيه مصروفات', '')}</div>
+    <div><div class="sec-h">الدخل</div>${inc.length ? `<div class="card list">${inc.slice(0, 20).map(incRow).join('')}</div>` : emptyState('trending-up', 'ما فيه دخل مسجّل', '')}</div>
+  </div>`;
   window._budgets = s.budgets || {};
 }
 function editBudgets() {
@@ -419,20 +710,20 @@ async function settings(v) {
   const [s, o] = await Promise.all([api('/api/settings'), api('/api/overview')]);
   const p = s.profile || {}, a = s.autonomy || {};
   v.innerHTML = `
-  <div class="card"><h2>👤 عرّف سكرتيرك عليك</h2>
+  <div class="sec-h">الملف الشخصي</div><div class="card"><h2>👤 عرّف سكرتيرك عليك</h2>
     <div class="field"><label>اسمك (كيف يناديك)</label><input id="p_name" value="${esc(p.name)}"></div>
     <div class="grid two"><div class="field"><label>مدينتك</label><input id="p_city" value="${esc(p.city)}"></div><div class="field"><label>مطارك (رمز)</label><input id="p_air" value="${esc(p.home_airport)}" placeholder="RUH"></div></div>
     <div class="field"><label>عائلتك ومعلومات تهمه يعرفها (أسماء، أعمار، مدارس...)</label><textarea id="p_family" rows="3">${esc(p.family)}</textarea></div>
     <div class="field"><label>تفضيلاتك (الطيران، الفنادق، الأكل، أوقات المواعيد، أسلوب الردود...)</label><textarea id="p_pref" rows="3">${esc(p.preferences)}</textarea></div>
     <div class="field"><label>توقيع الإيميلات</label><textarea id="p_sig" rows="2">${esc(p.signature)}</textarea></div>
   </div>
-  <div class="card"><h2>⚙️ طريقة الشغل</h2>
+  <div class="sec-h">طريقة العمل</div><div class="card"><h2>⚙️ طريقة الشغل</h2>
     <div class="field"><label>الاستقلالية</label><select id="a_level"><option value="high" ${a.level === 'high' ? 'selected' : ''}>عالية — ينفذ بنفسه</option><option value="balanced" ${a.level === 'balanced' ? 'selected' : ''}>متوازنة — الرسائل الخارجية بموافقتي</option><option value="strict" ${a.level === 'strict' ? 'selected' : ''}>كل شي بموافقتي</option></select></div>
     <div class="field"><label>أي شي فيه مبلغ أعلى من هذا يحتاج موافقتي، ويعتبر تنبيه عملية كبيرة (ريال)</label><input id="a_thr" type="number" value="${esc(a.approval_threshold)}"></div>
     <div class="grid two"><div class="field"><label>ساعة الموجز الصباحي</label><input id="h_m" type="number" min="0" max="23" value="${esc(s.morning_hour)}"></div><div class="field"><label>ساعة ملخص المساء</label><input id="h_r" type="number" min="0" max="23" value="${esc(s.report_hour)}"></div></div>
     <button class="primary" onclick="saveSettings()">حفظ</button>
   </div>
-  <div class="card" id="aicard"><h2>🧠 العقل والاستهلاك</h2>
+  <div class="sec-h">الذكاء والاستهلاك</div><div class="card" id="aicard"><h2>🧠 العقل والاستهلاك</h2>
     <div class="field"><label>قوة عقل السكرتير</label><select id="ai_mode" onchange="api('/api/settings',{ai_mode:this.value}).then(()=>toast('✅ انحفظ'))">
       ${[['economy','⚡ اقتصادي (Haiku) — أرخص بكثير، ممتاز للمهام اليومية'],['balanced','⚖️ متوازن (Sonnet) — قوي وسعره معقول (الافتراضي)'],['max','🚀 الأقوى (Opus) — أذكى وأدق للمهام المعقدة، تقريباً ضعف التكلفة']].map(([v,l]) => `<option value="${v}" ${(s.ai_mode||'balanced')===v?'selected':''}>${l}</option>`).join('')}
     </select></div>
@@ -440,7 +731,7 @@ async function settings(v) {
       <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="ai_budget" type="number" min="0" step="5" value="${esc(s.monthly_budget||0)}" style="max-width:140px" dir="ltr"><button class="sm" onclick="api('/api/settings',{monthly_budget:Number($('#ai_budget').value)||0}).then(()=>{toast('✅ انحفظت');loadUsage()})">حفظ</button></div></div>
     <div id="usagebox" class="small">⏳</div>
   </div>
-  <div class="card" id="wacard"><h2>🟢 واتساب (رقم السكرتير)</h2><div id="wabox" class="small">⏳</div></div>
+  <div class="sec-h">القنوات والتنبيهات</div><div class="card" id="wacard"><h2>🟢 واتساب (رقم السكرتير)</h2><div id="wabox" class="small">⏳</div></div>
   <div class="card"><h2>📱 تيليجرام (التنبيهات)</h2><div class="small" style="line-height:1.9">${(() => { const t = o.status.telegram;
     if (!t.enabled) return 'غير مربوط.';
     if (!t.linked) return `البوت ${t.bot ? '<b dir="ltr">@' + esc(t.bot) + '</b>' : ''} جاهز ✅ — باقي تربطه بحسابك: ${t.bot ? `<a href="https://t.me/${esc(t.bot)}?start=${esc(t.pair_code)}" target="_blank"><b>اضغط هنا</b></a> ثم «Start»` : `أرسل للبوت <code>/start ${esc(t.pair_code)}</code>`}`;
@@ -464,7 +755,7 @@ async function settings(v) {
     <select id="n_ch" onchange="api('/api/settings',{notify_channel:this.value}).then(()=>toast('✅ انحفظ'))">
       ${[['auto','تلقائي (تيليجرام إذا مربوط، وإلا واتساب)'],['telegram','تيليجرام'],['whatsapp','واتساب'],['both','الاثنين']].map(([k,l]) => `<option value="${k}" ${(s.notify_channel||'auto')===k?'selected':''}>${l}</option>`).join('')}
     </select></div>
-  <div class="card" id="phonecard"><h2>📱 التحكم بجوالك (الآيفون عبر الماك)</h2>
+  <div class="sec-h">التكاملات</div><div class="card" id="phonecard"><h2>📱 التحكم بجوالك (الآيفون عبر الماك)</h2>
     <div class="small" style="line-height:1.9">السكرتير يقدر يشوف شاشة آيفونك ويفتح التطبيقات ويضغط ويكتب — عن طريق ماكك (iPhone Mirroring). يحتاج: ماك بنظام macOS 15 أو أحدث، يكون شغال وقريب من الجوال، والجوال مقفول.<br>
     🔒 ما يفتح البنوك ولا المحافظ ولا كلمات السر، وما يدفع، ويسألك قبل أي إرسال أو تأكيد.</div>
     <div id="phonebox" class="small" style="margin-top:8px">⏳</div>
@@ -485,7 +776,7 @@ async function settings(v) {
     <b>١) اختصار «السكرتير» لسيري:</b> تطبيق الاختصارات ← اختصار جديد ← «إملاء النص» ← «الحصول على محتويات URL» (الرابط فوق، الطريقة POST، نص الطلب JSON: المفتاح <code>text</code> = النص المملى) ← «تحدث بالنص». سمّه «السكرتير» وقل: «يا سيري، السكرتير».<br>
     <b>٢) رسائل البنك تلقائياً:</b> الاختصارات ← الأتمتة ← «الرسالة» ← المرسل يحتوي اسم بنكك ← تشغيل فوري ← «الحصول على محتويات URL» (نفس الرابط، POST، JSON: <code>sms</code> = محتوى الرسالة، <code>sender</code> = المرسل). كررها لكل بنك.</div>
   </div>
-  <div class="card" id="updcard"><h2>⬆️ تحديث السكرتير</h2><div class="small" style="line-height:1.9">السيرفر يسحب التحديثات لحاله كل 10 دقايق. تبيها الحين؟ اضغط الزر (أو اكتب للسكرتير «حدّث الآن»).</div>
+  <div class="sec-h">النظام</div><div class="card" id="updcard"><h2>⬆️ تحديث السكرتير</h2><div class="small" style="line-height:1.9">السيرفر يسحب التحديثات لحاله كل 10 دقايق. تبيها الحين؟ اضغط الزر (أو اكتب للسكرتير «حدّث الآن»).</div>
     <div id="updbox" class="small" style="margin:6px 0">⏳</div>
     <button class="sm" onclick="updateNow()">⬆️ حدّث الآن</button></div>
   <div class="card"><h2>📦 النقل لسيرفر جديد</h2><div class="small" style="line-height:1.9">يطلع كود مؤقت (ساعتين، يستخدم مرة وحدة) يحتاجه سكربت التثبيت عشان ينقل بياناتك وإعداداتك.</div>
@@ -498,7 +789,7 @@ let phoneCmd = '';
 async function loadPhone() {
   const box = $('#phonebox'); if (!box) return;
   const p = await api('/api/phone').catch(e => ({ error: e.message }));
-  const steps = phoneCmd ? `<div style="margin-top:8px;padding:10px;border:1px solid rgba(127,127,127,.3);border-radius:10px">
+  const steps = phoneCmd ? `<div style="margin-top:8px;padding:10px;border:1px solid var(--line2);border-radius:10px">
       <b>على الماك:</b><br>١) افتح تطبيق <b>Terminal</b> (من Launchpad اكتب Terminal).<br>
       ٢) انسخ هالأمر والصقه فيه واضغط Enter:
       <div style="display:flex;gap:6px;margin:6px 0;align-items:center"><code id="phcmd" dir="ltr" style="flex:1;word-break:break-all;font-size:11px">${esc(phoneCmd)}</code><button class="sm" onclick="navigator.clipboard.writeText($('#phcmd').textContent);toast('انسخ ✓')">نسخ</button></div>
@@ -528,7 +819,7 @@ async function loadUsage() {
     <div class="grid two" style="gap:8px;margin:6px 0">
       <div><b>اليوم</b><br>${$$(u.today)} <span style="opacity:.6">${sar(u.today)}</span></div>
       <div><b>هالشهر</b><br>${$$(u.month)} <span style="opacity:.6">${sar(u.month)}</span> — ${u.calls} طلب</div></div>
-    ${budget ? `<div style="background:rgba(127,127,127,.2);border-radius:6px;height:10px;overflow:hidden;margin:4px 0"><div style="width:${pct}%;height:100%;background:${pct >= 100 ? 'var(--bad)' : pct >= 80 ? '#e0a100' : 'var(--ok,#2a9d5c)'}"></div></div><div>${pct}% من ميزانية $${budget}</div>` : ''}
+    ${budget ? `<div style="background:var(--line);border-radius:6px;height:10px;overflow:hidden;margin:4px 0"><div style="width:${pct}%;height:100%;background:${pct >= 100 ? 'var(--bad)' : pct >= 80 ? '#e0a100' : 'var(--ok,#2a9d5c)'}"></div></div><div>${pct}% من ميزانية $${budget}</div>` : ''}
     ${u.daily.length ? `<div style="display:flex;align-items:flex-end;gap:3px;height:60px;margin:10px 0 2px" dir="ltr">${u.daily.map(d => `<div title="${d.day}: $${d.cost}" style="flex:1;background:var(--accent,#4f7cff);opacity:.8;border-radius:3px 3px 0 0;height:${Math.max(3, Math.round(Number(d.cost) / max * 100))}%"></div>`).join('')}</div><div style="opacity:.6">آخر 14 يوم</div>` : ''}
     ${u.byAgent.length ? '<div style="margin-top:8px"><b>وين يروح الاستهلاك (30 يوم):</b><br>' + u.byAgent.slice(0, 8).map(a => `${AG[a.agent] || a.agent}: $${a.cost} (${a.calls})`).join(' · ') + '</div>' : ''}
     ${health ? `<div style="margin-top:8px"><b>المراقبة:</b> ${health}</div>` : ''}
@@ -538,7 +829,7 @@ async function loadUsage() {
 async function loadMCP() {
   const box = $('#mcplist'); if (!box) return;
   const l = await api('/api/mcp').catch(() => []);
-  box.innerHTML = l.length ? l.map(m => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+  box.innerHTML = l.length ? l.map(m => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)">
       <b>${m.enabled ? '🟢' : '⚪'} ${esc(m.label || m.name)}</b> <span dir="ltr" style="opacity:.7">${esc(m.url)}</span>
       <button class="sm" onclick="mcpTest('${esc(m.name)}',this)">فحص</button>
       <button class="sm" onclick="api('/api/mcp',{toggle:'${esc(m.name)}'}).then(loadMCP)">${m.enabled ? 'إيقاف' : 'تشغيل'}</button>
@@ -568,13 +859,13 @@ async function loadWA(force) {
   if (!force && (($('#own_num') && $('#own_num').value) || ['#own_num', '#wa_num'].some(id => $(id) && document.activeElement === $(id)))) return; // لا نمسح اللي تكتبه
   const w = await api('/api/whatsapp').catch(e => ({ error: e.message }));
   if (!w.enabled) { box.innerHTML = 'واتساب مقفل — السكرتير يشتغل على تيليجرام بس.'; return; }
-  const ownerForm = `<div style="margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px"><b>📱 رقمك الشخصي</b> (السكرتير يرد عليه بس): ${w.owner_phone ? '<b dir="ltr">' + esc(w.owner_phone) + '</b>' : '<span style="color:var(--bad)">غير محدد</span>'}
+  const ownerForm = `<div style="margin-top:10px;padding:10px;border:1px solid var(--line2);border-radius:10px"><b>📱 رقمك الشخصي</b> (السكرتير يرد عليه بس): ${w.owner_phone ? '<b dir="ltr">' + esc(w.owner_phone) + '</b>' : '<span style="color:var(--bad)">غير محدد</span>'}
     <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="own_num" placeholder="رقمك 05xxxxxxxx" inputmode="tel" dir="ltr" style="max-width:200px"><button class="sm" onclick="saveOwner()">حفظ رقمي</button></div></div>`;
   if (w.connected) { waPair = null; box.innerHTML = `✅ <b>رقم السكرتير متصل</b> — كلمه من رقمك الشخصي.${ownerForm}<div style="margin-top:8px"><button class="sm danger" onclick="if(confirm('تفصل رقم السكرتير؟'))api('/api/whatsapp/logout',{}).then(()=>loadWA(true))">فصل رقم السكرتير</button></div>`; return; }
   const pairForm = `<div style="margin-top:6px"><b>الطريقة الأسهل — كود برقم الجوال:</b><div class="small">اكتب رقم السكرتير واضغط «اطلب كود»، وبعدين في جوال السكرتير: واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← «الربط برقم الهاتف بدلاً من ذلك» واكتب الكود.</div>
     <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="wa_num" placeholder="05xxxxxxxx" inputmode="tel" dir="ltr" style="max-width:200px" value="${esc((waPair && waPair.number) || '')}"><button class="sm" onclick="pairWA()">اطلب كود</button></div></div>`;
   if (waPair) {
-    box.innerHTML = `الحالة: ${esc(w.state)}<br>${pairForm}<div style="margin-top:10px;font-size:34px;font-weight:800;letter-spacing:4px;direction:ltr;text-align:center;background:var(--card2,#222);padding:12px;border-radius:12px">${esc(waPair.code)}</div><div class="small">اكتب هالكود في جوال السكرتير خلال دقيقتين تقريباً. إذا انتهى اطلب كود جديد. <a href="#" onclick="waPair=null;loadWA(true);return false">ارجع لرمز QR</a></div>`;
+    box.innerHTML = `الحالة: ${esc(w.state)}<br>${pairForm}<div style="margin-top:10px;font-size:34px;font-weight:800;letter-spacing:4px;direction:ltr;text-align:center;background:var(--surface2);padding:12px;border-radius:12px">${esc(waPair.code)}</div><div class="small">اكتب هالكود في جوال السكرتير خلال دقيقتين تقريباً. إذا انتهى اطلب كود جديد. <a href="#" onclick="waPair=null;loadWA(true);return false">ارجع لرمز QR</a></div>`;
     return;
   }
   const q = await api('/api/whatsapp/qr').catch(e => ({ error: e.message }));
@@ -608,8 +899,20 @@ async function saveSettings() {
 }
 async function rotateHook() { if (!confirm('الرابط القديم بيوقف، ولازم تحدث الاختصارات. متأكد؟')) return; const r = await api('/api/shortcut/rotate', {}); $('#hook').textContent = r.url; }
 
-renderTabs(); go(cur);
+applyTheme();
+$('#icSearch').innerHTML = svg('search', 17); $('#icCmd').innerHTML = svg('search', 20); $('#refBtn').innerHTML = svg('refresh-cw', 18);
+renderTabs(); go(cur); loadStatus(); setInterval(loadStatus, 60000);
 window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if (k && k !== cur) go(k); });
+new MutationObserver(() => decorate($('#view'))).observe($('#view'), { childList: true, subtree: true });
+$('#cmdq').addEventListener('input', () => { cmdSel = 0; cmdRender(); });
+$('#cmdq').addEventListener('keydown', e => {
+  const n = cmdItems().length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); cmdSel = (cmdSel + 1) % Math.max(1, n); cmdRender(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSel = (cmdSel - 1 + n) % Math.max(1, n); cmdRender(); }
+  else if (e.key === 'Enter') { const it = cmdItems()[cmdSel]; if (it) cmdGo(it[0]); }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); } });
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 // ---------- تحديث السكرتير ----------
 const UPD = { checking: '🔎 يفحص', updating: '⬆️ يحدّث ويعيد البناء (1-3 دقايق)', done: '✅ تحدّث', uptodate: '✅ على آخر نسخة', failed: '❌ فشل التحديث' };
