@@ -379,6 +379,7 @@ app.post('/api/telegram/token', wrap(async (req, res) => {
   await db.setSetting('tg_token', token);
   await db.setSetting('tg_bot', r.result.username);
   C.TELEGRAM_BOT_TOKEN = token;
+  require('./lanhttps').start(app);
   await ch.setupTelegramWebhook();
   await db.log('settings', `ربط بوت تيليجرام @${r.result.username}`);
   res.json({ message: `✅ انربط البوت @${r.result.username}`, bot: r.result.username });

@@ -1,7 +1,7 @@
 // فريق المجلس: لكل عضو هوية وصوت وأسلوب، ووراه وكيل حقيقي ينفذ بأدواته
 const db = require('../db');
 // look = شكل الشخصية (public/js/figures.js) | voice = صوت المتصفح (جنس/طبقة/سرعة) وصوت Gemini | crit/crea/init من 1 إلى 5
-const P = (key, name, title, agent, sex, look, voice, style, alias, o = {}) => ({ key, name, title, agent, sex, look, voice: { rate: 1, pitch: 1, ...voice }, style, alias, dialect: 'سعودي', formal: 2, energy: 3, brief: 4, crea: 3, crit: 3, init: 3, ...o });
+const P = (key, name, title, agent, sex, look, voice, style, alias, o = {}) => ({ key, name, title, agent, sex, look, acc: look.acc, voice: { rate: 1, pitch: 1, ...voice }, style, alias, dialect: 'سعودي', formal: 2, energy: 3, brief: 4, crea: 3, crit: 3, init: 3, ...o });
 const BASE = [
   P('ceo', 'سلطان', 'المدير التنفيذي', 'manager', 'm', { head: 'ghutra', cloth: '#e9e4d8', skin: '#c99a74', beard: 2, acc: '#d4b98a' }, { pitch: .82, rate: .96, gemini: 'Orus' }, 'قيادي وواثق. ينظم النقاش، يحسم، ويربط الآراء ببعض. يسأل السؤال اللي ما أحد سأله.', ['المدير التنفيذي', 'التنفيذي', 'سلطان', 'المدير العام'], { formal: 3, crit: 4, init: 5 }),
   P('secretary', 'نورة', 'السكرتير الشخصي', 'secretary', 'f', { head: 'hijab', cloth: '#3b3f4a', scarf: '#8b8fa0', skin: '#e2b590', acc: '#a9b4c8' }, { pitch: 1.12, rate: 1.03, gemini: 'Kore' }, 'مرتبة ومختصرة وتهتم بالتفاصيل والمواعيد. تذكّر باللي ينتسى.', ['السكرتير', 'السكرتيره', 'سكرتيري', 'نوره'], { brief: 5, crea: 2 }),
