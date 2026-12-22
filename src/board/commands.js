@@ -9,8 +9,8 @@ function timeOf(raw) {
   return t;
 }
 const bound = (t, a) => { const i = (' ' + t + ' ').search(new RegExp(`[ ](?:يا |و|ل|ال|لل|ب)?${a}[ ]`)); return i; };
-/** الأعضاء المذكورين بالترتيب اللي انذكروا فيه */
-function mentioned(raw, team) { const t = norm(raw), hits = []; for (const p of team) { let best = -1; for (const a of p.alias) { const n = norm(a); let i = bound(t, n); if (i < 0 && n.startsWith('ال')) i = (' ' + t + ' ').search(new RegExp(`[ ]و?يا ${n.slice(2)}[ ]`)); if (i >= 0 && (best < 0 || i < best)) best = i; } if (best >= 0) hits.push([best, p.key]); } return hits.sort((a, b) => a[0] - b[0]).map(h => h[1]); }
+/** المدراء المذكورين بالترتيب. ذكر وكيل فرعي («يا مصمم») يروح لمديره، واسمه ينحفظ في via */
+function mentioned(raw, team) { const t = norm(raw), hits = []; for (const p of team) { let best = -1; for (const a of p.alias) { const n = norm(a); let i = bound(t, n); if (i < 0 && n.startsWith('ال')) i = (' ' + t + ' ').search(new RegExp(`[ ]و?يا ${n.slice(2)}[ ]`)); if (i >= 0 && (best < 0 || i < best)) best = i; } if (best >= 0) hits.push([best, p.key, p.via]); } hits.sort((a, b) => a[0] - b[0]); const out = [...new Set(hits.map(h => h[1]))]; out.via = {}; for (const [, k, v] of hits) if (v) (out.via[k] = out.via[k] || []).push(v); out.direct = new Set(hits.filter(h => !h[2]).map(h => h[1])); return out; }
 const R = (type, re, o) => ({ type, re, o });
 const RULES = [
   R('end_go', /(انتهي|خلص|خلصنا|انهوا|ننهي) .*(ابدوا|ابدءوا|ابدووا|ابدا|التنفيذ|العمل|الشغل)/), R('end', /^(خلاص )?(انتهي الاجتماع|انهوا الاجتماع|انهي الاجتماع|خلصنا الاجتماع|سكروا الاجتماع|ننهي الاجتماع|قفلوا الاجتماع)/),
@@ -28,13 +28,15 @@ const RULES = [
 ];
 const INVITE = /(^| )(ناد|نادي|نادوا|جيب|جيبوا|ادع|ادعوا|دخلوا|دخل|استدع|ضيفوا|ضيف|ابي معنا|خلوا .* يدخل)( |$)/, KICK = /(^| )(طلعوا|طلع|استاذن|يقدر يطلع|تقدر تطلع|شكرا .* تقدر)( |$)/;
 const TASKY = /(^| )و?(يا \S+ )?(جهز|جهزوا|جهزي|سو|سوي|سووا|صمم|صممي|صمموا|احسب|احسبي|احسبوا|ابن|ابني|ابنوا|ابدا|ابدي|ابدوا|ابحث|ابحثوا|اكتب|اكتبي|اكتبوا|عدل|عدلي|عدلوا|غير|غيري|غيروا|صغر|كبر|خل|خلي|حط|حطي|احذف|شيل|سرع|بطي|ابطا|اسوي|طلع لي|رتب|رتبوا|لخص|ارسم|ارسموا|نبه|ذكرني|اضف|ضيف|اطلع)( |$)/;
-function parse(raw, team = []) {
+function parse(raw, team = []) { const r = parse0(raw, team), m = mentioned(raw, team); if (Object.keys(m.via).length) r.via = m.via; return r; }
+function parse0(raw, team) {
   const t = norm(raw), all_ = mentioned(raw, team), hold = /^(دقيقه|لحظه|ثانيه|وقف|اصبر) (وحده )?يا /.test(t) && all_.length > 1, who = hold ? all_.slice(1) : all_; if (!t) return { type: 'none', who }; const lead = t.replace(/^(طيب|اوكي|يلا|ممتاز|زين|حلو|يا جماعه|يا شباب|يا فريق|لو سمحتوا|سكرتيري|يا سكرتيري) /, '');
-  if (who.length && KICK.test(t)) return { type: 'kick', who }; if (who.length && INVITE.test(t)) return { type: 'invite', who };
+  if (/(فكوا?|شيلوا?|افتح) (ال)?كتم|^فك الكتم/.test(t)) return { type: 'unmute', who }; if (/^(يا جماعه |لو سمحتوا )?(اكتم|اكتموا|كتم|حط .* كتم)( |$)/.test(t)) return { type: 'mute', who };
+  const own = who.filter(k => all_.direct.has(k)); if (own.length && KICK.test(t)) return { type: 'kick', who: own }; if (who.length && INVITE.test(t)) return { type: 'invite', who };
   for (const r of RULES) if (r.re.test(lead) || r.re.test(t)) { const x = { type: r.type, who }; if (r.type === 'video_seek') { x.at = timeOf(raw); if (x.at === null) continue; x.edit = TASKY.test(t.replace(/^.*?(ثانيه|دقيقه|\d+)/, '')) || /(ابطا|اسرع|ترتفع|يطلع|اقصر|اطول|موسيقي|النص)/.test(t); } if (r.type === 'decision') x.text = String(raw).split(/قرار\S*\s*[:：]?\s*/)[1] || ''; return x; }
   return { type: 'say', who, tasky: TASKY.test(t) };
 }
 // «يا سكرتيري اجمعوا الفريق» من أي مكان في النظام
-const SUMMON = /(اجمعوا|اجمع|لمو|لموا|نجمع) (لي |لنا )?(ال)?(فريق|وكلاء|شباب|جماعه|مجلس)|(ابي|ابغي|ودي|نبي|سووا|سوو|افتح|افتحوا|ابدا|نبدا) .*?(اجتماع|مجلس)( |$)|^(اتصل|كلم|دق) (علي |ب|على )?|اجمع لي /;
-const summon = (raw, team) => { const t = norm(raw); if (t.length > 260) return null; const who = mentioned(raw.replace(/يا سكرتيري/g, ''), team); if (/^(اتصل|دق|كلم) /.test(t)) return who.length === 1 && t.split(' ').length <= 5 ? { call: who[0] } : null; if (!SUMMON.test(t)) return null; if (/(موعد|عندي|احجز|سجل|ذكرني|حط) .*اجتماع/.test(t) && !/(فريق|وكلاء|مجلس|اجمع)/.test(t)) return null; if (/اجتماع/.test(t) && !/(فريق|وكلاء|مجلس|اجمع|الحين|فوري|طاري)/.test(t) && !who.length) return null; return { who, crisis: /(طاري|عاجل|مشكله)/.test(t) }; };
+const SUMMON = /(اجمعوا|اجمع|لمو|لموا|نجمع) (لي |لنا )?(ال)?(فريق|وكلاء|شباب|جماعه|مجلس|مدراء)|(ابي|ابغي|ودي|نبي|سووا|سوو|افتح|افتحوا|ابدا|نبدا) .*?(اجتماع|مجلس)( |$)|^(اتصل|كلم|دق) (علي |ب|على )?|اجمع لي /;
+const summon = (raw, team) => { const t = norm(raw); if (t.length > 260) return null; const who = mentioned(raw.replace(/يا سكرتيري/g, ''), team); if (/^(اتصل|دق|كلم) /.test(t)) return who.length === 1 && t.split(' ').length <= 5 ? { call: who[0] } : null; if (!SUMMON.test(t)) return null; if (/(موعد|عندي|احجز|سجل|ذكرني|حط) .*اجتماع/.test(t) && !/(فريق|وكلاء|مجلس|مدراء|اجمع)/.test(t)) return null; if (/اجتماع/.test(t) && !/(فريق|وكلاء|مجلس|مدراء|اجمع|الحين|فوري|طاري)/.test(t) && !who.length) return null; return { who, crisis: /(طاري|عاجل|مشكله)/.test(t) }; };
 module.exports = { norm, parse, mentioned, timeOf, summon, TASKY };

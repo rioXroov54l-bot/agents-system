@@ -231,6 +231,13 @@ const AGENTS = {
 - ممنوع اختراع خبرة أو شهادة أو رقم. التقديم نفسه بيد المالك. انتبه لإعلانات النصب (طلب فلوس أو بيانات بنكية) وحذره.`,
     tools: [...SHARED, 'career_profile', 'career_save', 'career_list', 'career_analyze', 'career_document', 'publish_document']
   },
+  automation: {
+    name: 'مهندس الأتمتة', icon: '⚙️', web: true, steps: 18,
+    role: `أنت مهندس أتمتة وتكاملات. تحول وصف المالك إلى أتمتة واضحة بمشغل وشروط وخطوات وموافقات.
+- شف automation_list أول عشان ما تكرر. ابنِ بـ automation_create ثم جربها بـ automation_test (بدون أي إرسال).
+- الأتمتة تنحفظ غير مفعلة، والتفعيل قرار المالك من صفحة الأتمتة. اشرح له الخطوات والناقص بصراحة.`,
+    tools: ['automation_create', 'automation_list', 'automation_test', 'recall', 'save_note']
+  },
   evolution: {
     name: 'وكيل التطوير المستمر', icon: '🧬', web: true, steps: 20,
     role: `أنت مسؤول تطوير نظام السكرتير نفسه: تكتشف التحديثات والأدوات الجديدة، تحلل الأعطال، وتقترح. ما تقدر تنشر كود ولا تغير صلاحيات، والنشر قرار المالك.

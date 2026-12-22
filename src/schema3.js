@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS board_decisions (
 CREATE TABLE IF NOT EXISTS board_plans (
   id serial PRIMARY KEY, title text NOT NULL, topic text NOT NULL, mode text DEFAULT 'auto', people jsonb DEFAULT '[]', cfg jsonb DEFAULT '{}', at timestamptz NOT NULL, repeat text DEFAULT 'none', active boolean DEFAULT true, last_room int, created_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS board_personas (key text PRIMARY KEY, data jsonb NOT NULL DEFAULT '{}', updated_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS board_staff (key text PRIMARY KEY, dept text NOT NULL, data jsonb NOT NULL DEFAULT '{}', active boolean DEFAULT true, created_at timestamptz DEFAULT now());
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS staff text;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS venture_id int;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS parent_id int;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS agent text;
