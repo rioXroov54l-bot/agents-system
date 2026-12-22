@@ -97,9 +97,15 @@ CREATE TABLE IF NOT EXISTS media (
   status text NOT NULL DEFAULT 'uploaded', stage text, pct int DEFAULT 0, error text, source text NOT NULL DEFAULT 'upload', descr text, tags jsonb NOT NULL DEFAULT '[]', text text, cat text, analysis jsonb, thumb text, mid text, proxy text,
   ref_kind text, ref_id text, project_id int, room_id int, work_id int, manager text, parent_id int, ver int DEFAULT 1,
   fav boolean DEFAULT false, approved boolean DEFAULT false, final boolean DEFAULT false, archived boolean DEFAULT false, trashed_at timestamptz, meta jsonb NOT NULL DEFAULT '{}', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(), UNIQUE (ref_kind, ref_id));
+ALTER TABLE media ADD COLUMN IF NOT EXISTS seen_at timestamptz;
 CREATE INDEX IF NOT EXISTS media_sha ON media(sha); CREATE INDEX IF NOT EXISTS media_at ON media(created_at); CREATE INDEX IF NOT EXISTS media_project ON media(project_id);
 CREATE TABLE IF NOT EXISTS media_sets (id text PRIMARY KEY, title text, source text, conv text, room_id int, project_id int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS media_set_items (set_id text NOT NULL REFERENCES media_sets(id) ON DELETE CASCADE, media_id int NOT NULL REFERENCES media(id) ON DELETE CASCADE, ord int DEFAULT 0, note text, PRIMARY KEY (set_id, media_id));
+CREATE TABLE IF NOT EXISTS incidents (id serial PRIMARY KEY, key text NOT NULL, area text NOT NULL, title text NOT NULL, cause text, detail text, sev int DEFAULT 2, status text NOT NULL DEFAULT 'open',
+  tries jsonb NOT NULL DEFAULT '[]', count int DEFAULT 1, meta jsonb NOT NULL DEFAULT '{}', first_at timestamptz DEFAULT now(), last_at timestamptz DEFAULT now(), fixed_at timestamptz);
+CREATE UNIQUE INDEX IF NOT EXISTS incidents_live ON incidents(key) WHERE status NOT IN ('fixed','ignored');
+CREATE INDEX IF NOT EXISTS incidents_last ON incidents(last_at DESC);
+CREATE TABLE IF NOT EXISTS push_subs (id serial PRIMARY KEY, endpoint text UNIQUE NOT NULL, p256dh text NOT NULL, auth text NOT NULL, label text, fails int DEFAULT 0, last_ok timestamptz, created_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS media_ideas (id serial PRIMARY KEY, set_id text, media jsonb NOT NULL DEFAULT '[]', ideas jsonb NOT NULL DEFAULT '[]', best int DEFAULT 1, comment text, needs text, conv text, room_id int, round int DEFAULT 1, done jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
 CREATE INDEX IF NOT EXISTS media_ideas_set ON media_ideas(set_id);
 CREATE TABLE IF NOT EXISTS uploads (

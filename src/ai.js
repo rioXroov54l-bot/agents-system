@@ -25,7 +25,7 @@ async function structured({ system, content, schema, agent = 'other', maxTokens 
 }
 // هل نقدر نصرف على شي ما طلبه المالك بنفسه؟ (نوقف عند 80% من ميزانيته)
 async function autoBudgetOk() {
-  const C = require('./config'), H = require('./health'); if (!C.ANTHROPIC_API_KEY || H.isCreditOut()) return false;
+  const C = require('./config'), H = require('./health'); if (!C.ANTHROPIC_API_KEY && !require('./providers').covers() || H.isCreditOut()) return false;
   const b = Number((await db.getSettings()).monthly_budget || 0); if (!b) return true; return (await H.totals()).month < b * .8;
 }
 const S = (props, required = Object.keys(props)) => ({ type: 'object', properties: props, required });

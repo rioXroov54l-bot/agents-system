@@ -86,8 +86,12 @@ module.exports = function mount(app, wrap) {
   app.post('/api/site/:id/file', wrap(async (q, res) => res.json({ path: await W.write(await W.site(q.params.id), q.body.path, String(q.body.text ?? '')) })));
   app.post('/api/site/:id/check', wrap(async (q, res) => { const r = await W.checkFiles(await W.filesMap(await W.site(q.params.id))); delete r.shots; res.json(r); }));
   app.post('/api/site/:id/pack', wrap(async (q, res) => res.json(await W.pack(await W.site(q.params.id)))));
-  // معاينة معزولة: أصل مستقل بدون وصول لواجهات السكرتير ولا إنترنت
-  app.get('/preview/:id/*', wrap(async (q, res) => { const p = await W.site(q.params.id); let f = q.params[0] || 'index.html'; if (f.endsWith('/')) f += 'index.html'; let c; try { c = await W.read(p, f); } catch (_) { return res.status(404).send('الملف غير موجود'); } res.set('Content-Security-Policy', "sandbox allow-scripts allow-forms allow-modals; default-src 'self' data: blob: 'unsafe-inline'; connect-src 'none'; form-action 'none'").set('X-Content-Type-Options', 'nosniff').set('Cache-Control', 'no-store').type(W.TYPES[f.split('.').pop().toLowerCase()] || 'text/plain').send(c); }));
+  // معاينة معزولة: أصل مجهول بدون وصول لواجهات السكرتير ولا إنترنت، وما تشوف إلا ملفات موقعها
+  app.get('/preview/:id/*', wrap(async (q, res) => {
+    const SS = require('./session'), p = await W.site(q.params.id), rest = q.params[0] || '', m = /^~([\w.-]+)\/(.*)$/.exec(rest); if (!m || !SS.previewOk(p.id, m[1])) return res.redirect(302, `/preview/${p.id}/~${SS.previewToken(p.id)}/${encodeURI(m ? m[2] : rest)}`);
+    let f = m[2] || 'index.html'; if (f.endsWith('/')) f += 'index.html'; let abs; try { abs = await W.fileAt(p, f); } catch (_) { return res.status(404).send('الملف غير موجود'); } const h = String(q.get('x-forwarded-host') || q.get('host') || ''), own = /^[\w.:[\]-]{1,120}$/.test(h) ? ['http', 'https'].map(s => `${s}://${h}/preview/${p.id}/`).join(' ') : "'self'";
+    res.set('Content-Security-Policy', `sandbox allow-scripts allow-forms allow-modals; default-src ${own} data: blob: 'unsafe-inline'; connect-src 'none'; form-action 'none'`).set('X-Content-Type-Options', 'nosniff').set('Referrer-Policy', 'no-referrer').set('Cache-Control', 'no-store').type(W.TYPES[f.split('.').pop().toLowerCase()] || 'text/plain').sendFile(abs, { cacheControl: false, lastModified: false, etag: false }, e => { if (e && !res.headersSent) res.sendStatus(404); });
+  }));
 
   // ---------- الأفكار ----------
   let gen = false;

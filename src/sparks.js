@@ -20,7 +20,7 @@ async function propose({ media = [], set = null, conv = null, room = null, prev 
   const ideas = (r.ideas || []).filter(i => i.title && i.pitch).slice(0, 5).map(i => ({ ...i, style: V.STYLES[i.style] ? i.style : null, seconds: Math.max(6, Math.min(60, i.seconds || 20)) })); if (r.fits === false || !ideas.length) return null;
   return db.one('INSERT INTO media_ideas (set_id, media, ideas, best, comment, needs, conv, room_id, round) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *', [set, JSON.stringify(l.map(m => m.id)), JSON.stringify(ideas), Math.max(1, Math.min(ideas.length, r.best || 1)), String(r.comment || '').slice(0, 600), String(r.needs || '').slice(0, 300) || null, conv, room, prev ? 2 : 1]);
 }
-const label = i => `${KIND[i.kind] || 'فيديو'}${i.kind !== 'design' ? `، ${i.seconds} ثانية` : ''}`;
+const label = i => `${KIND[i.kind] || 'فيديو'}${i.kind !== 'design' ? `، ${require('./util').secs(i.seconds)}` : ''}`;
 /** النص الكامل (تيليجرام وواتساب وذاكرة المحادثة) */
 const text = r => `${r.comment}\n\n${r.ideas.map((i, k) => `${k + 1}. **${i.title}** (${label(i)}): ${i.pitch}`).join('\n')}\n\nأرشح رقم ${r.best}: ${r.ideas[r.best - 1].why}${r.needs ? `\nوتقوى أكثر لو عندك: ${r.needs}` : ''}\n\nقل: نفذ رقم ${r.best}، أو نفذوا الكل، أو اختاروا الأفضل، أو أفكار أقوى، أو جهزوا تجربة، أو ناقشوها في المجلس، أو احفظوها.`;
 /** جملة تنقال بالصوت: الأقوى أول، وكم فكرة عنده */

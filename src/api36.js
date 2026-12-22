@@ -23,6 +23,7 @@ module.exports = function mount(app) {
   // ---------- المحادثات ----------
   app.get('/api/chat', act(async () => ({ convs: await Chat.convs(), status: Chat.STATUS })));
   app.post('/api/chat/msg/:id/:act', act(async q => Chat.act(q.params.id, q.params.act)));
+  app.get('/api/lib-gallery', act(async q => L.gallery({ who: ['ceo', 'cto', 'cmo', 'cfo', 'cso'].includes(q.query.who) ? q.query.who : null }))); require('./push').mount(app, act); require('./heal').mount(app, act); require('./heal-lab'); app.get('/api/chat/msg/:id', act(async q => { const r = await require('./db').one('SELECT * FROM owner_chat WHERE id=$1', [Number(q.params.id)]); if (!r) throw new Error('الرسالة غير موجودة'); return { conv: r.conv || 'main', msg: (await Chat.view([r]))[0] }; }));
   app.get('/api/chat/:conv', act(async q => ({ msgs: await Chat.list(q.params.conv, { before: q.query.before, limit: Number(q.query.limit) || 50 }), work: await require('./worknow').active({ conv: q.params.conv }) })));
   app.post('/api/chat/:conv', act(async q => Chat.post({ ...q.body, conv: q.params.conv, channel: 'dashboard', extra: q.body.do && Number(q.body.do.sparks) && SP.ACTS[q.body.do.act] ? { do: { sparks: Number(q.body.do.sparks), act: q.body.do.act, n: Number(q.body.do.n) || undefined } } : q.body.about && Number(q.body.about.id) ? { about: { id: Number(q.body.about.id), ...(Number.isFinite(q.body.about.at) ? { at: q.body.about.at } : {}) } } : {} })));
   // ---------- تفويض الفريق وأفكاره ----------

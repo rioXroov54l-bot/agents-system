@@ -1,5 +1,6 @@
 // أوامر المونتاج الواضحة تتنفذ بالضبط وعلى طول بدون ذكاء: «احذف أول ثانيتين»، «ارفع الموسيقى»، «أبطأ عند الثانية 12»، «الشعار يدخل بطريقة سينمائية».
 // اللي ما نفهمه بالضبط يرجع في rest ويروح للمخرج الذكي مع باقي الخطة.
+const secAr = require('../util').secs;
 const P = require('./plan'), { MOODS } = require('./music');
 const nrm = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى(?=\s|$)/g, 'ي').replace(/\s+/g, ' ').trim();
 const VB = 'خل|خلي|خلو|حط|شيل|احذف|امسح|ارفع|علي|خفف|نزل|وطي|زود|زيد|ضيف|اضف|غير|بدل|بطي|بطئ|ابط|سرع|قص|اقطع|طول|ثبت|سو|سوي|اختصر|رتب|رجع|كبر|صغر|قرب|ابي|ابغي|انقل|اقلب';
@@ -29,12 +30,12 @@ function quick(plan, text, assets, { at = null, logo = null, soft = false } = {}
     const after = raw[0] === AFTER; if (after) raw = raw.slice(1);
     if (/^-?\s*ملاحظات مسجلة/.test(raw)) continue; const tn = /^-?\s*عند\s+(?:ال)?(?:ثاني[ةه]\s+)?(\d+(?:\.\d+)?)\s*ث?\s*:\s*(.+)$/.exec(raw); if (tn) { now.at = Number(tn[1]); raw = tn[2]; } // ملاحظة مكتوبة على وقت محدد
     const t = nrm(raw), ok = m => { done.push(m); return true; }, del = /(?:احذف|شيل|امسح|قص|اقطع|بدون|الغ)\S*/.test(t), up = /(?:ارفع|علي|زود|زيد|اعلي|اقوي)\S*/.test(t), down = /(?:خفف|نزل|وطي|قلل|نقص|اخفض|اوطي|اهدي)\S*/.test(t), mus = /موسيق|الاغنيه|اللحن/.test(t); let r = false, m;
-    if (/^(?:طيب|تمام|اوكي|يلا|ممتاز|حلو|لو سمحت\S*|من فضلك)$/.test(t)) continue;
+    if (/^(?:(?:طيب|تمام|اوكي|يلا|ممتاز|حلو|لحظه|شوي|اسمع\S*|معليش|خلاص|لا|الحين|بعد|جميل|مره|يا \S+|لو سمحت\S*|من فضلك) ?)+$/.test(t)) continue;
     if (/^(?:وقف|ثبت|شف|شوف|ارجع|روح)\S* (?:عند|علي|ل) ?(?:ال)?(?:ثانيه|دقيقه)/.test(t) && timeAt(t) !== null && !/لقطه|ثبت الصوره/.test(t)) { now.at = timeAt(t); continue; }
     // قص فترات
     if (del && !mus && (m = /من (?:ال)?(?:ثانيه )?(\d+(?:\.\d+)?) (?:الي|ل|لين|لل?ثانيه) ?(?:ال)?(?:ثانيه )?(\d+(?:\.\d+)?)/.exec(t))) r = cut(p, +m[1], +m[2]) && ok(`حذفت من ${m[1]} إلى ${m[2]} ثانية`);
-    else if (del && !mus && /(?:اول|بدايه)/.test(t) && secs(t) && !/لقطه|مشهد/.test(t)) { const s = secs(t); r = cut(p, 0, s) && ok(`حذفت أول ${s === 2 ? 'ثانيتين' : s + ' ثانية'}`); }
-    else if (del && !mus && /(?:اخر|نهايه)/.test(t) && secs(t) && !/لقطه|مشهد/.test(t)) { const s = secs(t), T = bodyOf(p) + (p.outro ? p.outro.dur : 0); r = cut(p, T - s, T) && ok(`حذفت آخر ${s === 2 ? 'ثانيتين' : s + ' ثانية'}`); }
+    else if (del && !mus && /(?:اول|بدايه)/.test(t) && secs(t) && !/لقطه|مشهد/.test(t)) { const s = secs(t); r = cut(p, 0, s) && ok(`حذفت أول ${secAr(s)}`); }
+    else if (del && !mus && /(?:اخر|نهايه)/.test(t) && secs(t) && !/لقطه|مشهد/.test(t)) { const s = secs(t), T = bodyOf(p) + (p.outro ? p.outro.dur : 0); r = cut(p, T - s, T) && ok(`حذفت آخر ${secAr(s)}`); }
     // لقطة محددة
     else if (/لقطه|مشهد|هذي|هنا|عند الثانيه|هذا المقطع/.test(t) && !mus && !/نص|كتاب|شعار|لوقو/.test(t) && (m = which(t, p, now.at, assets)) >= 0) {
       const c = p.clips[m], kind = (by(c.asset) || {}).kind, nm = `اللقطة ${m + 1}`; now.shot = c;

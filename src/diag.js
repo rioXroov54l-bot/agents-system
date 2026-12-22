@@ -11,7 +11,7 @@ const TECH = /Claude \d{3}|^(HTTP|TypeError|SyntaxError|ReferenceError|RangeErro
 // جملة عربية وحدة للمالك. الأخطاء المكتوبة له أصلاً تنعرض كما هي
 function nice(e, fallback) {
   const m = String((e && e.message) || e || '').replace(/^⚠️\s*/, '').trim(), st = e && e.status;
-  if (e && e.cap) return m;
+  if (e && (e.cap || e.ar)) return m;
   if (/credit balance|billing/i.test(m)) return 'رصيد الذكاء الاصطناعي (Anthropic) خلص. اشحنه من console.anthropic.com ← Billing وأرجع أشتغل على طول.';
   if (st === 401 || /authentication|invalid x-api-key/i.test(m)) return 'مفتاح Anthropic (ANTHROPIC_API_KEY) غير صالح. لازم يتحدث في الإعدادات.';
   if (e && e.network || /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang/i.test(m)) return 'تعذر الاتصال بالذكاء الاصطناعي. تأكد من نت الكمبيوتر وجرّب مرة ثانية.';
@@ -26,7 +26,7 @@ function nice(e, fallback) {
 // نفس العطل بنفس اليوم ينجمع بسطر واحد مع عداده
 async function note({ area = 'system', code = 'error', title, err, detail, level = 'error', status = 'open', fix, meta = {} }) {
   try {
-    const als = require('./als'), t = String(title || nice(err)).slice(0, 200), tech = scrub([detail, err && (err.tech || err.stack || err.message || err)].filter(Boolean).join('\n')).slice(0, 6000), day = new Date(Date.now() + 108e5).toISOString().slice(0, 10), key = crypto.createHash('sha1').update([area, code, t, status, day].join('|')).digest('hex').slice(0, 24), m = { ...meta, ...(als.get('room') ? { room: als.get('room') } : {}), ...(als.get('work') ? { work: als.get('work') } : {}), ...(als.get('project') ? { project: als.get('project') } : {}) };
+    const als = require('./als'), t = String(title || nice(err)).slice(0, 200), tech = scrub([detail, err && (err.tech || err.stack || err.message || err)].filter(Boolean).join('\n')).slice(0, 6000), day = new Date(Date.now() + 108e5).toISOString().slice(0, 10), at = /TypeError|ReferenceError|RangeError|SyntaxError|is not (?:a function|defined|iterable)|Cannot read/.test(tech) ? (/((?:src|voice|public)\/[\w./-]+\.js:\d+)/.exec(tech) || [])[1] || '' : '', key = crypto.createHash('sha1').update([area, code, t, status, day, ...(at ? [at] : [])].join('|')).digest('hex').slice(0, 24), m = { ...meta, ...(als.get('room') ? { room: als.get('room') } : {}), ...(als.get('work') ? { work: als.get('work') } : {}), ...(als.get('project') ? { project: als.get('project') } : {}) };
     return await db.one(`INSERT INTO diag (key, area, code, title, detail, level, status, fix, meta) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (key) DO UPDATE SET count=diag.count+1, last_at=now(), detail=excluded.detail, meta=excluded.meta, status=CASE WHEN diag.status='ignored' THEN 'ignored' ELSE excluded.status END RETURNING *`, [key, area, code, t, tech, level, status, fix || null, JSON.stringify(m)]);
   } catch (e) { console.error('diag', e.message); return null; }
 }

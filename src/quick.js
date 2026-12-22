@@ -15,8 +15,17 @@ async function inbox(hours = 72) {
   const rows = await db.many("SELECT phone, name, messages FROM conversations WHERE updated_at > now() - ($1 || ' hours')::interval ORDER BY updated_at DESC LIMIT 60", [Math.max(1, Math.min(720, Number(hours) || 72))]), out = [];
   for (const r of rows) { const last = (r.messages || []).filter(m => m.role === 'customer').slice(-3); if (last.length) out.push({ name: r.name || r.phone, phone: r.phone, messages: last.map(m => ({ text: String(m.text || '').slice(0, 300), at: m.at ? U.fmt(m.at) : null })) }); } return out.slice(0, 15);
 }
+// «حوّل كل شي لديب سيك» / «رجّع كلاود»: نقل عقل السكرتير بأمر المالك. المفتاح نفسه ينحط من اللوحة بس
+async function brain(on) {
+  const P = require('./providers'), p = (await P.list()).find(x => x.key === 'deepseek'); if (!on) { await P.takeAll('deepseek', { on: false }); return 'رجّعت كل الشغل على Claude.'; }
+  if (!p.has_key || !p.allow_personal) return 'أول مرة تحط مفتاح ديب سيك من اللوحة:\nالأقسام ← مزودو الذكاء والتكلفة ← «حوّل كل شي لديب سيك»\n\nلا ترسل المفتاح هنا.';
+  const r = await P.takeAll('deepseek', {}), no = r.checks.filter(c => !c.ok).map(c => c.label); return `صار كل الشغل على ديب سيك.${r.balance && r.balance.total !== null ? ` رصيدك عندهم ${r.balance.total.toFixed(2)} دولار.` : ''}${no.length ? `\nيبقى على Claude: ${no.join('، ')}.` : ''}\nلو تبي ترجع: «رجّع كلاود».`;
+}
 async function people(text) {
+  if (/^\s*sk-[\w-]{20,}\s*$/.test(text || '')) return 'هذا مفتاح، وما أحفظ المفاتيح من المحادثة. الصقه من اللوحة: الأقسام ← مزودو الذكاء والتكلفة. واحذف رسالتك هذي.';
   const t = require('./board/commands').norm(text || ''); if (t.length > 60) return null;
+  if (/^(حول|انقل|خل|شغل|غير)( لي)?( كل شي| الكل| كل الشغل| السكرتير| الوكلاء)?( علي| الي)? ?(ل ?)?(ديب ?سيك|deep ?seek)$/.test(t)) return brain(true);
+  if (/^(رجع|ارجع|حول|خل|غير)( لي)?( كل شي| الكل| كل الشغل| السكرتير| الوكلاء)?( علي| الي)? ?(ل ?)?(كلاود|كلود|claude)$/.test(t)) return brain(false);
   if (/^(وقف|اوقف|سكر|الغ|الغي|لا ترسل|لا توصل)( لي)? (تنبيهات |اشعارات )?(رسايل|رسائل) (الناس|الاشخاص|الواتساب|الواتس)$/.test(t)) return setPeople(false);
   if (/^(رجع|شغل|فعل)( لي)? (تنبيهات |اشعارات )?(رسايل|رسائل) (الناس|الاشخاص|الواتساب|الواتس)$/.test(t)) return setPeople(true);
   if (/^(مين|من|منهو) (راسلني|راسل السكرتير|ارسل لي|ارسل لرقم السكرتير)( اليوم| الواتساب| علي الواتساب)?$/.test(t)) { const l = await inbox(); return l.length ? '📥 **اللي راسلوا رقم السكرتير (آخر 3 أيام)**\n\n' + l.map(p => `• **${p.name}** (${p.phone})\n${p.messages.map(m => '  ' + m.text).join('\n')}`).join('\n\n') : '📥 ما راسل أحد رقم السكرتير آخر 3 أيام.'; }
@@ -293,7 +302,8 @@ async function status() {
     (SELECT count(*) FROM price_watches WHERE active) AS watch, (SELECT count(*) FROM routines WHERE active) AS rout, (SELECT count(*) FROM medications WHERE active) AS meds`).catch(() => ({}));
   const L = ['🩺 **حالة النظام**', ''];
   const H = require('./health');
-  L.push(`${aiOk === true && !H.isCreditOut() ? '✅' : '❌'} الذكاء الاصطناعي (Anthropic)${aiOk !== true ? ' — ' + (aiOk === 'HTTP 401' ? 'المفتاح غلط' : aiOk) : H.isCreditOut() ? ' — الرصيد خالص، اشحن من console.anthropic.com' : ''} | 🧠 ${H.MODE_NAME[s.ai_mode] || H.MODE_NAME.balanced}`);
+  { const P = require('./providers'), k = await P.sync(); if (k) { const d = P.down().find(x => x.main), b = await safe(P.balance(k), 8000); L.push(`${d ? '❌' : '✅'} ${P.PRESETS[k].name} ماسك كل الشغل${d ? ` — ${d.why}، وكمّلنا على Claude` : ''}${b && b.total !== null ? ` — الرصيد ${b.total.toFixed(2)}$` : ''}`); } }
+  L.push(`${aiOk === true && !H.claudeOut() ? '✅' : '❌'} الذكاء الاصطناعي (Anthropic)${aiOk !== true ? ' — ' + (aiOk === 'HTTP 401' ? 'المفتاح غلط' : aiOk) : H.claudeOut() ? ' — الرصيد خالص، اشحن من console.anthropic.com' : ''} | 🧠 ${H.MODE_NAME[s.ai_mode] || H.MODE_NAME.balanced}`);
   if (s.model_check && s.model_check.results) { const r = s.model_check.results; L.push(`${r.every(x => x.ok) ? '✅' : '⚠️'} فحص النماذج: ${r.map(x => `${x.model.replace('claude-', '').replace(/-(\d+)-(\d+)$/, ' $1.$2')} ${x.ok ? '✅' : '❌ ' + x.note}`).join('، ')}`); }
   L.push(`${ok(dbOk)} قاعدة البيانات`);
   if (ch.evoEnabled()) L.push(`${wa && wa.connected ? '✅' : '❌'} واتساب السكرتير${wa && wa.state ? ' (' + wa.state + ')' : ''}`);

@@ -42,4 +42,8 @@ function computeTotals(items, discount = 0, vatRate = 15) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-module.exports = { riyadh, riyadhDay, riyadhHour, riyadhNow, fmt, fmtDay, parseLocal, money, num, computeTotals, sleep };
+/** «5 ثواني»، «ثانيتين»، «15 ثانية» */
+const secs = n => { const v = Math.round(Number(n) * 10) / 10; return v === 1 ? 'ثانية وحدة' : v === 2 ? 'ثانيتين' : v >= 3 && v <= 10 && Number.isInteger(v) ? `${v} ثواني` : `${v} ثانية`; };
+// عدّ بالعربي: 1 ملف واحد، 2 ملفين، 3 ملفات، 11 ملف
+const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${n} ${n >= 3 && n <= 10 ? few : many}`;
+module.exports = { count, secs, riyadh, riyadhDay, riyadhHour, riyadhNow, fmt, fmtDay, parseLocal, money, num, computeTotals, sleep };

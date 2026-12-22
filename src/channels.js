@@ -281,7 +281,7 @@ async function sendEmail({ to, subject, body, cc }) {
 // يرسل على تيليجرام أولاً، ولو ما فيه يجرب واتساب
 async function notifyOwner(text, opts = {}) {
   const s = await db.getSettings();
-  const pref = s.notify_channel || 'auto'; // auto | telegram | whatsapp | both
+  const pref = s.notify_channel || 'auto'; // auto | push | telegram | whatsapp | both | all
   const waReady = C.OWNER_PHONE && (evoEnabled() || C.WHATSAPP_TOKEN);
   const tgId = tgEnabled() ? await ownerTelegramId().catch(() => '') : '';
   let sent = false;
@@ -295,10 +295,14 @@ async function notifyOwner(text, opts = {}) {
     }
     try { await sendWhatsApp(C.OWNER_PHONE, t); return true; } catch (e) { console.error('notify wa', e.message); return false; }
   };
-  if (pref === 'telegram') sent = await viaTg() || await viaWa();
+  // إشعار الجوال: عنوانه أول سطر عريض، والموافقات تفتح صفحتها
+  const viaPush = async () => { const t = String(text), ap = opts.buttons && /ap:(\d+)/.exec(JSON.stringify(opts.buttons)), h = /^\W*\*\*(.{2,60}?)\*\*/.exec(t); return await require('./push').send({ title: opts.title || (ap ? 'موافقتك مطلوبة' : h ? h[1] : 'سكرتيري'), body: h ? t.slice(h.index + h[0].length).trim() || t : t, url: opts.url || (ap ? '/#approvals' : '/#home'), tag: ap ? 'ap' + ap[1] : opts.tag }).catch(() => 0) > 0; };
+  if (pref === 'push') sent = await viaPush() || await viaTg() || await viaWa(); else if (pref === 'all') { const a = await viaPush(), b = await viaTg(), c = await viaWa(); sent = a || b || c; }
+  else if (pref === 'telegram') sent = await viaTg() || await viaWa();
   else if (pref === 'whatsapp') sent = await viaWa() || await viaTg();
   else if (pref === 'both') { const a = await viaTg(); const b = await viaWa(); sent = a || b; }
   else sent = await viaTg() || await viaWa();
+  if (!sent && !['push', 'all'].includes(pref)) sent = await viaPush(); // تيليجرام وواتساب واقفين: إشعار الجوال آخر حل
   if (!sent) await db.log('notify', 'تعذر إرسال إشعار: ' + String(text).slice(0, 120));
 }
 

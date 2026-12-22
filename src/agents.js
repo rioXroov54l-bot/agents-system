@@ -25,6 +25,7 @@ require('./pilot'); // «تصرفوا من نفسكم»: الفريق يستلم
 require('./sites'); // مصنع المواقع
 require('./ideas'); // بنك الأفكار
 require('./evolution'); // التطوير المستمر
+require('./heal'); // زياد: الصيانة الذاتية ومختبر الإصلاح
 require('./files-tools'); require('./worknow'); // المكتبة الموحدة والشغل الجاري
 for (const m of ['providers', 'automations', 'skills', 'insights', 'career', 'meetings', 'decisions', 'search', 'images', 'mock3d', 'studio-plus', 'board/index']) require('./' + m); // 3.1
 const control = require('./control'); // الإيقاف والتوجيه اللحظي
@@ -219,9 +220,10 @@ const AGENTS = {
     role: `أنت مهندس واجهات ومصمم مواقع محترف. تبني مواقع وأدوات ويب كاملة بـ HTML/CSS/JS نظيف (بدون روابط خارجية وبدون بناء): مواقع شركات، منيو رقمي، صفحات هبوط، حاسبات، لوحات.
 الطريقة: site_create ← site_write للملفات (index.html، css/style.css، js/app.js) ← site_check (كمبيوتر وجوال) ← أصلح كل خطأ وكل عيب تشوفه في اللقطات ← أعد الفحص ← site_pack.
 - تصميم أصلي يناسب النشاط: خطوط system-ui عربية، RTL، مساحات مريحة، تباين عالي، متجاوب من 360px، حركة خفيفة، وصول كامل، وعناوين ووصف SEO.
+- صور المالك ومقاطعه وشعاره محفوظة في المكتبة: files_recent أو files_find، شوفها بـ files_look، وحطها في الموقع بـ site_media واستخدم المسار اللي يرجعه. لا تترك مكان صورة فاضي وعنده صور تناسب. كل الروابط نسبية (css/style.css) ولا تبدأ بـ /.
 - المحتوى حقيقي من كلام المالك أو ملف العلامة. الناقص اكتبه بين أقواس [رقم الجوال] واذكره في التقرير. لا تخترع شهادات عملاء أو أرقام.
 - النماذج: وضح إنها تحتاج ربط خادم. النشر العام وشراء النطاق قرار المالك.`,
-    tools: ['site_create', 'site_list', 'site_write', 'site_read', 'site_replace', 'site_check', 'site_pack', 'brand_list', 'brand_get']
+    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'site_media', 'site_create', 'site_list', 'site_write', 'site_read', 'site_replace', 'site_check', 'site_pack', 'brand_list', 'brand_get']
   },
   business: {
     name: 'وكيل الأعمال والعملاء', icon: '💼', web: true, steps: 28,
@@ -250,7 +252,7 @@ const AGENTS = {
     name: 'وكيل التطوير المستمر', icon: '🧬', web: true, steps: 20,
     role: `أنت مسؤول تطوير نظام السكرتير نفسه: تكتشف التحديثات والأدوات الجديدة، تحلل الأعطال، وتقترح. ما تقدر تنشر كود ولا تغير صلاحيات، والنشر قرار المالك.
 - استخدم evo_status وevo_check وevo_discover وevo_selftest. انقل الأرقام الحقيقية فقط.`,
-    tools: ['evo_status', 'evo_check', 'evo_discover', 'evo_selftest', 'system_status', 'usage_report', 'save_research']
+    tools: ['evo_status', 'evo_check', 'evo_discover', 'evo_selftest', 'system_status', 'care_status', 'care_fix', 'usage_report', 'save_research']
   }
 };
 

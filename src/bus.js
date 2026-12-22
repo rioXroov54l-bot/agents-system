@@ -16,10 +16,12 @@ async function listen() {
 }
 const clients = new Set();
 function sse(req, res) {
-  res.set({ 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' }); res.flushHeaders(); const c = { res, at: Date.now() }; clients.add(c);
-  const w = s => { try { res.write(s); } catch (_) {} }, f = e => w(`id: ${++seq}\ndata: ${JSON.stringify(e)}\n\n`); w('retry: 1500\n'); f({ t: 'hello' }); em.on('e', f); const hb = setInterval(() => w(': hb\n\n'), 15000); res.on('close', () => { clearInterval(hb); em.off('e', f); clients.delete(c); });
+  res.set({ 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' }); res.flushHeaders(); const id = /^[\w-]{4,40}$/.test(String((req.query || {}).c || '')) ? req.query.c : null, c = { res, id, at: Date.now() }; clients.add(c);
+  const w = s => { try { res.write(s); } catch (_) {} }, f = e => w(`id: ${++seq}\ndata: ${JSON.stringify(e)}\n\n`); w('retry: 1500\n'); f({ t: 'hello' }); em.on('e', f); const hb = setInterval(() => w(': hb\n\n'), 15000); res.on('close', () => { clearInterval(hb); em.off('e', f); clients.delete(c); if (id) setTimeout(() => { if (![...clients].some(x => x.id === id)) eyes.delete(id); }, 4000).unref(); }); // انقفل التطبيق فجأة وما رجع الخط: ما عاد هو قدام الشاشة
 }
 // هل المالك فاتح التطبيق قدامه الحين؟ الاتصال لحاله ما يكفي: الآيفون يجمّد الصفحة والخط يبقى مفتوح عند السيرفر دقايق.
-const eyes = new Map(); function see(id, on) { if (!/^[\w-]{4,40}$/.test(String(id || ''))) return; if (on) eyes.set(id, Date.now()); else eyes.delete(id); if (eyes.size > 60) for (const [k, t] of eyes) if (Date.now() - t > 3e5) eyes.delete(k); }
+let left = 0; const eyes = new Map(); function see(id, on) { if (!/^[\w-]{4,40}$/.test(String(id || ''))) return; if (on) eyes.set(id, Date.now()); else if (eyes.delete(id)) left = Date.now(); if (eyes.size > 60) for (const [k, t] of eyes) if (Date.now() - t > 3e5) eyes.delete(k); }
 const present = () => [...eyes.values()].some(t => Date.now() - t < 70e3);
-module.exports = { emit, listen, sse, see, present, on: f => em.on('e', f), off: f => em.off('e', f), watching: () => clients.size };
+// شافها فعلاً؟ النبضة القديمة ما تكفي عشان نسكت عن نتيجة. true: كمّل قدام الشاشة، أو طلع بنفسه بعد ما ظهرت له. false: اختفى فجأة (انقفل التطبيق أو انقطع)
+async function here() { const t0 = Date.now(); if (!present()) return false; while (Date.now() - t0 < 32e3) { await new Promise(r => setTimeout(r, 500)); if ([...eyes.values()].some(t => t > t0)) return true; if (!present()) return left > t0 && left - t0 > 2500; } return false; }
+module.exports = { emit, listen, sse, see, present, here, on: f => em.on('e', f), off: f => em.off('e', f), watching: () => clients.size };

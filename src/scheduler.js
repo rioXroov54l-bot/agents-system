@@ -44,6 +44,7 @@ async function tick() {
 
     // مراقب الصحة كل 5 دقايق + تنفيذ الطلبات المحفوظة (بالخلفية عشان ما يأخر التذكيرات)
     require('./health').watch().catch(e => console.error('health', e.message));
+    require('./heal').run().catch(e => console.error('care', e.message)); // زياد: يلقى الأعطال ويصلح المعروف منها
 
     // بنك الأفكار والتطوير المستمر (بالخلفية)
     require('./ideas').tick(s).catch(e => { console.error('ideas', e.message); db.log('error', '💡 الأفكار اليومية: ' + e.message.slice(0, 200)); });

@@ -103,8 +103,9 @@ function shape(v, s, at = '', miss = []) {
 // أي نموذج يشتغل عليه كل مدير ووكيل، وبأي إعدادات
 async function report() {
   const H = require('./health'), db = require('./db'), P = require('./providers'), { AGENTS } = require('./agents'), PS = require('./board/personas'), s = await db.getSettings(), E = require('./board/engine'), q = E.clampCfg(s.board || {}).quality, how = m => { const c = capsOf(m); return { model: m, tools: c.force ? 'إجبار مسموح' : 'اختيارية مع طلب صريح', thinking: c.off === null ? 'دايم، بجهد خفيف وقت الكلام' : 'يتوقف وقت الكلام المباشر' }; };
-  const speak = H.MODELS[E.QUAL[q][0]], sort = H.MODELS[E.QUAL[q][1]]; const agents = []; for (const [k, a] of Object.entries(AGENTS)) { const alt = await P.routeFor(k).catch(() => null); agents.push({ key: k, name: a.name, ...(alt ? { model: alt, tools: 'مزود خارجي', thinking: '' } : how(await H.modelFor(k))) }); }
-  return { council: { quality: q, speakers: how(speak), organizer: how(sort) }, managers: (await PS.all()).map(p => ({ key: p.key, name: p.name, title: p.title, ...how(speak) })), manager: how(await H.modelFor('manager')), agents, check: s.model_check || null };
+  const via = async (k, m) => { const a = await P.routeFor(k).catch(() => null), p = a && (await P.list()).find(x => x.key === a); return p ? { model: p.model, tools: `عن طريق ${p.name}`, thinking: p.key === 'deepseek' ? 'في الشغل الصعب بس' : '' } : how(m); };
+  const speak = H.MODELS[E.QUAL[q][0]], sort = H.MODELS[E.QUAL[q][1]]; const agents = []; for (const [k, a] of Object.entries(AGENTS)) agents.push({ key: k, name: a.name, ...await via(k, await H.modelFor(k)) }); const talk = await via('board', speak), org = await via('board', sort);
+  return { council: { quality: q, speakers: talk, organizer: org }, managers: (await PS.all()).map(p => ({ key: p.key, name: p.name, title: p.title, ...talk })), manager: await via('manager', await H.modelFor('manager')), agents, check: s.model_check || null };
 }
 
 // فحص حي: نجرب كل نموذج مستخدم بأداة فعلية (طلب صغير جداً). يشتغل مرة بعد كل تحديث ومن زر الفحص

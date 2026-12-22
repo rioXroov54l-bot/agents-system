@@ -46,6 +46,8 @@ async function open(say) {
 async function close() { gen++; flow = null; await save({ on: false }); if (proc) { await cli(['serve', 'reset'], { ms: 8000 }); await cli(['down'], { ms: 8000 }); } want = false; const p = proc; proc = null; if (p) p.kill(); return '🔒 قفلت الوصول من برا. اللوحة تفتح من البيت بس.'; }
 // بعد إعادة التشغيل: يرجع لحاله لو المالك كان مفعله
 async function boot() { try { if (!(await saved()).on) return; want = true; daemon(); } catch (e) { console.error('remote boot', e.message); } }
+// وضعه الحقيقي لصفحة الصحة. الصيانة ترجّع اللي المالك فعّله بنفسه بس (boot)، وما تفتح شي جديد
+async function status() { const v = await saved().catch(() => ({})); if (!v.on) return { on: false }; if (!proc) return { on: true, ok: false, error: want ? 'يرجع يتصل' : 'البرنامج واقف' }; const s = (await state()).s; return { on: true, ok: s === 'Running', error: s === 'Running' ? '' : s === 'NeedsLogin' ? 'يحتاج تسجيل دخولك من جديد' : 'ما يتصل' }; }
 async function command(text, say) {
   const t = require('./board/commands').norm(text || ''); if (!t || t.length > 60) return null;
   if (/^(اقفل|قفل|سكر|وقف|اوقف|الغ|الغي) (المجلس|اللوحه|السكرتير|الوصول|الدخول) من (برا|بره|بر|بري|براا|برة|خارج|بعيد|الجوال|جوالي|جوال)( البيت)?$/.test(t)) return close();
@@ -53,4 +55,4 @@ async function command(text, say) {
   return null;
 }
 process.on('exit', () => { if (proc) try { proc.kill(); } catch (_) {} });
-module.exports = { url, command, open, close, boot, state };
+module.exports = { url, command, open, close, boot, state, status };

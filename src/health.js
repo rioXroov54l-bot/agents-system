@@ -35,6 +35,17 @@ function costOf(model, u, prices) {
   return ((u.input || 0) * p.in + (u.output || 0) * p.out + (u.cache_read || 0) * p.cr + (u.cache_write || 0) * p.cw) / 1e6 + (u.searches || 0) * SEARCH_COST;
 }
 
+// وضع التوفير: كل شي على النموذج الاقتصادي (السكرتير والوكلاء والمجلس)، ويرجع بضغطة. الأدوات والبيانات ما تتغير
+async function saver(on) {
+  const m = on ? 'economy' : 'balanced', s = await db.getSettings(), E = require('./board/engine'); await db.setSetting('ai_mode', m); await db.setSetting('board', { ...(s.board || {}), ...E.clampCfg({ ...(s.board || {}), quality: m }) });
+  for (const r of E.rooms.values()) if (r.status !== 'ended') { r.cfg = E.clampCfg({ ...r.cfg, quality: m }); await r.save(); r.emit('cfg', { cfg: r.cfg, title: r.title }); } await db.log('settings', on ? '💡 وضع التوفير: كل شي على الاقتصادي' : '⚖️ رجعنا للمتوازن'); return saverView();
+}
+/** كم صرف آخر 30 يوم على النماذج الأغلى، وكم كان بيصير على الاقتصادي بنفس الاستهلاك (تقدير من التوكن الفعلي) */
+async function saverView() {
+  const s = await db.getSettings(), P = PRICES.haiku, h = P.hi, f = p => `input*${p.in}+output*${p.out}+cache_read*${p.cr}+cache_write*${p.cw}`, r = await db.one(`SELECT coalesce(sum(cost),0)::float AS now, coalesce(sum(CASE WHEN input+cache_read+cache_write > ${h.at} THEN ${f(h)} ELSE ${f(P)} END)/1e6 + sum(searches)*${SEARCH_COST}, 0)::float AS eco FROM ai_usage WHERE at >= now() - interval '30 days' AND coalesce(provider,'claude')='claude' AND model !~ 'haiku'`);
+  return { on: s.ai_mode === 'economy' && ((s.board || {}).quality || 'balanced') === 'economy', now: r.now, eco: Math.min(r.now, r.eco) };
+}
+
 let budgetCheckAt = 0;
 async function recordUsage(agent, model, usage, { provider = 'claude', cost: given } = {}) {
   if (!usage) return;
@@ -105,6 +116,7 @@ async function noteError(err) {
   if (/credit balance|billing/i.test(String(err && err.message)) && !creditOut) {
     creditOut = new Date().toISOString();
     await db.setSetting('ai_credit_out', creditOut).catch(() => {});
+    if (require('./providers').covers()) return ch.notifyOwner('رصيد Claude خلص. شغلك ماشي على المزود الثاني عادي، بس ملفات Excel وPowerPoint وWord تنتظر لين تشحن من console.anthropic.com').catch(() => {});
     await ch.notifyOwner('🔴 **رصيد الذكاء الاصطناعي (Anthropic) خلص.**\nالسكرتير ما يقدر يفكر لين تشحن: console.anthropic.com ← Billing.\n✅ طلباتك ما بتضيع: أي رسالة ترسلها الحين أحفظها وأنفذها تلقائياً أول ما يرجع الرصيد.\n⚡ الأوامر السريعة (اليوم، حالة النظام، القائمة) والتذكيرات شغالة عادي.').catch(() => {});
   }
 }
@@ -115,7 +127,7 @@ async function noteSuccess() {
   await ch.notifyOwner('🟢 رجع رصيد الذكاء الاصطناعي، والسكرتير رجع يشتغل كامل. أي طلبات محفوظة بنفذها الحين.').catch(() => {});
   setTimeout(() => processQueue().catch(() => {}), 2000);
 }
-const isCreditOut = () => !!creditOut;
+const claudeOut = () => !!creditOut, isCreditOut = () => !!creditOut && !require('./providers').covers(); // لو الشغل كله على مزود ثاني شغال، رصيد Claude ما يوقف شي
 
 // ---------- طلبات ما تضيع ----------
 const retryable = e => !!(e && (e.network || [429, 500, 502, 503, 529, 401].includes(e.status) || /credit balance|billing|overloaded/i.test(e.message)));
@@ -141,7 +153,7 @@ async function sendTo(channel, text) {
 }
 let qBusy = false;
 async function processQueue() {
-  if (qBusy || creditOut) return;
+  if (qBusy || isCreditOut()) return;
   qBusy = true;
   try {
     for (let i = 0; i < 5; i++) {
@@ -231,7 +243,7 @@ async function watchInner() {
       state[k] = { ok: true, fails: 0, seenOk: true };
     } else {
       const fails = (prev.fails || 0) + 1;
-      const alert = !prev.alerted && fails >= c.after && (!c.onlyIfWasOk || prev.seenOk);
+      const due = !prev.alerted && fails >= c.after && (!c.onlyIfWasOk || prev.seenOk), alert = due && !(await db.one("SELECT 1 FROM incidents WHERE key = ANY($1) AND status NOT IN ('fixed','ignored') AND meta ? 'told' LIMIT 1", [[`svc:${k}`, `dev:${k}`]]).catch(() => null)); // زياد بلغه عن نفس المشكلة؟ ما نرسل مرتين
       if (alert) msgs.push(`🔴 ${c.name}: ${r.why}`);
       state[k] = { ok: false, fails, why: r.why, since: prev.since || new Date().toISOString(), alerted: prev.alerted || alert, seenOk: prev.seenOk };
     }
@@ -250,4 +262,4 @@ T.system_status = { name: 'system_status', description: 'فحص حقيقي لح�
 T.usage_report = { name: 'usage_report', description: 'كم صرف السكرتير على الذكاء الاصطناعي (اليوم، الأسبوع، الشهر، حسب الوكيل) والميزانية وقوة العقل الحالية.', input_schema: S({}),
   handler: async () => usageReport() };
 
-module.exports = { assertBudget, SAR, money, PRICES, modelFor, recordUsage, costOf, usageReport, totals, checkBudget, noteError, noteSuccess, isCreditOut, retryable, enqueue, runOrQueue, processQueue, watch, MODELS, MODE_NAME };
+module.exports = { saver, saverView, assertBudget, SAR, money, PRICES, modelFor, recordUsage, costOf, usageReport, totals, checkBudget, noteError, noteSuccess, isCreditOut, claudeOut, retryable, enqueue, runOrQueue, processQueue, watch, MODELS, MODE_NAME };

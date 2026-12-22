@@ -9,6 +9,10 @@ const valid = req => { const [exp, sig] = cookie(req).split('.'); return !!(exp 
 const secure = req => req.secure || req.socket.encrypted || req.get('x-forwarded-proto') === 'https';
 const set = (req, res, v, age) => res.append('Set-Cookie', `${NAME}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure(req) ? '; Secure' : ''}`);
 
+// معاينة المواقع معزولة بأصل مجهول، فالمتصفح ما يرسل معها كوكي الدخول، وتنسيقها وصورها ما تحمل. الحل: مسار موقّع لموقع واحد بس، ينولد بعد الدخول وينتهي بعد 12 ساعة
+const pvSig = (id, exp) => sign(`preview|${id}|${exp}`).slice(0, 32), previewToken = id => { const exp = (Math.floor(Date.now() / 36e5) + 12).toString(36); return `${exp}.${pvSig(id, exp)}`; };
+const previewOk = (id, t) => { const [exp, sig] = String(t || '').split('.'); return !!(exp && sig && parseInt(exp, 36) * 36e5 > Date.now() && same(sig, pvSig(id, exp))); };
+
 // محاولات غلط: 8 كل 10 دقايق من نفس العنوان، و40 من الكل
 const tries = new Map(); const bad = k => { const now = Date.now(), l = (tries.get(k) || []).filter(t => now - t < 6e5); tries.set(k, l); return l; };
 const blocked = ip => bad(ip).length >= 8 || bad('*').length >= 40, miss = ip => { bad(ip).push(Date.now()); bad('*').push(Date.now()); if (tries.size > 2000) tries.clear(); };
@@ -29,7 +33,7 @@ function mount(app) {
 }
 // كوكي الجلسة، أو كلمة السر مباشرة (للأدوات)، أو صفحة الدخول
 function auth(req, res, next) {
-  if (!C.DASHBOARD_PASSWORD) return res.status(500).send('حدد DASHBOARD_PASSWORD في الإعدادات'); if (valid(req)) return next();
+  if (!C.DASHBOARD_PASSWORD) return res.status(500).send('حدد DASHBOARD_PASSWORD في الإعدادات'); if (valid(req)) return next(); { const m = /^GET \/preview\/(\d+)\/~([\w.-]+)\//.exec(req.method + ' ' + req.path); if (m && previewOk(m[1], m[2])) return next(); }
   const h = req.get('authorization') || ''; if (/^Basic /i.test(h)) { const ip = req.ip || 'x'; if (blocked(ip)) return res.status(429).send('محاولات كثيرة'); const pass = Buffer.from(h.slice(6), 'base64').toString().split(':').slice(1).join(':'); if (same(pass, C.DASHBOARD_PASSWORD)) return next(); miss(ip); }
   if (req.method === 'GET' && !req.path.startsWith('/api/') && /text\/html/.test(req.get('accept') || '')) return res.status(401).set('Cache-Control', 'no-store').type('html').send(PAGE());
   if (!req.get('sec-fetch-mode')) res.set('WWW-Authenticate', 'Basic realm="dashboard"'); res.status(401).json({ error: 'سجل دخولك من جديد' });
@@ -43,4 +47,4 @@ function asset(req, res, next) {
   let e = mem.get(f); if (!e || e.m !== st.mtimeMs) { let b = fs.readFileSync(f); if (p === '/index.html') b = Buffer.from(b.toString().replace(/((?:src|href)="\/(?:js|css)\/[\w.-]+)"/g, `$1?v=${VER}"`).replace('</head>', `<script>window.SKR_V='${VER}'</script></head>`)); e = { m: st.mtimeMs, b, z: zlib.gzipSync(b, { level: 8 }) }; mem.set(f, e); }
   res.set({ 'Content-Type': TYPE[ext], Vary: 'Accept-Encoding', 'Cache-Control': req.query.v === VER ? 'private, max-age=31536000, immutable' : 'no-cache' }); const z = /\bgzip\b/.test(req.get('accept-encoding') || ''); if (z) res.set('Content-Encoding', 'gzip'); const out = z ? e.z : e.b; res.set('Content-Length', out.length); req.method === 'HEAD' ? res.end() : res.end(out);
 }
-module.exports = { mount, auth, asset, valid, VER };
+module.exports = { mount, auth, asset, valid, VER, previewToken, previewOk };

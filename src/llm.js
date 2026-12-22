@@ -5,9 +5,12 @@ const C = require('./config');
 const X = require('./compat'), D = require('./diag');
 async function callClaude(req) {
   const H = require('./health'), P = require('./providers'), tag = req.tag || 'quick'; await H.assertBudget();
-  const special = req.container || req.format || (req.mcpServers && req.mcpServers.length) || (req.tools || []).some(t => /^code_execution/.test(t.type || '')) || (req.messages || []).some(m => Array.isArray(m.content) && m.content.some(b => ['container_upload', 'document'].includes(b.type)));
-  if (!special) { const k = await P.routeFor(tag).catch(() => null); if (k) { try { return await P.call(k, { maxTokens: 4096, ...req, tag }); } catch (e) { console.error('provider', k, e.message); D.note({ area: 'ai', code: 'provider', title: `المزود ${k} ما رد، وكمّلت بـ Claude`, err: e, level: 'warn', status: 'auto' }); if (!C.ANTHROPIC_API_KEY) throw e; } } } // فشل المزود المختار: نكمل بـ Claude
-  const ask = { ...req, messages: (req.messages || []).map(m => Array.isArray(m.content) && m.content.some(b => b._x) ? { ...m, content: m.content.map(({ _x, ...b }) => b) } : m) };
+  const has = (...ty) => (req.messages || []).some(m => Array.isArray(m.content) && m.content.some(b => ty.includes(b.type) || b.type === 'tool_result' && Array.isArray(b.content) && b.content.some(x => ty.includes(x.type))));
+  // only = قدرات ما هي إلا عند Claude (تشغيل كود، ملفات الحاوية، MCP). special = صيغة Claude، وDeepSeek يفهمها
+  const only = req.container || (req.mcpServers && req.mcpServers.length) || (req.tools || []).some(t => /^code_execution/.test(t.type || '')) || has('container_upload'), special = only || req.format || has('document');
+  const k = only ? null : await P.routeFor(tag).catch(() => null);
+  if (k && (P.native(k) ? !has('image') || await P.canSee(k) : !special)) { try { return await P.call(k, { maxTokens: 4096, ...req, tag }); } catch (e) { P.trip(k, e); console.error('provider', k, e.message); D.note({ area: 'ai', code: 'provider', title: `المزود ${k} ما رد، وكمّلت بـ Claude`, err: e, level: 'warn', status: 'auto' }); if (!C.ANTHROPIC_API_KEY) throw e; } } // فشل المزود المختار: نكمل بـ Claude
+  const ask = { ...req, messages: (req.messages || []).map(m => Array.isArray(m.content) && m.content.some(b => b._x || b._ds) ? { ...m, content: m.content.filter(b => !b._ds).map(({ _x, ...b }) => b) } : m).filter(m => !Array.isArray(m.content) || m.content.length) };
   try { return await rawClaude(ask); }
   catch (e) {
     // النموذج نفسه متعطل: نفس الطلب بنفس السياق على نموذج متوافق. الأدوات ما تتنفذ إلا بعد الرد، فما يتكرر شي
@@ -57,7 +60,7 @@ async function rawClaude({ system, messages, tools, model = C.MODEL, maxTokens =
     if (res.ok) { // نسجل الاستهلاك، ولو كان الرصيد خالص فهذا يعني إنه انشحن
       const H = require('./health');
       H.recordUsage(tag, data.model || body.model, data.usage).catch(() => {});
-      if (H.isCreditOut()) H.noteSuccess().catch(() => {});
+      if (H.claudeOut()) H.noteSuccess().catch(() => {});
       return data;
     }
     lastErr = apiError(res.status, data, body, res);
@@ -78,7 +81,11 @@ async function rawClaude({ system, messages, tools, model = C.MODEL, maxTokens =
 const LIVE = { first: Number(process.env.LIVE_FIRST_MS || 18000), word: Number(process.env.LIVE_WORD_MS || 30000), gap: Number(process.env.LIVE_GAP_MS || 35000) };
 async function streamClaude({ system, messages, tools, model = C.MODEL, maxTokens = 700, tag = 'board', effort, onTry }, onText, signal) {
   const H = require('./health'), P = require('./providers'); await H.assertBudget(); const flat = d => { const text = textOf(d.content); if (text && !(signal && signal.aborted)) onText(text); return { text, tools: (d.content || []).filter(b => b.type === 'tool_use').map(b => ({ name: b.name, input: b.input })), usage: d.usage }; };
-  const alt = await P.routeFor(tag).catch(() => null); if (alt) { try { return flat(await P.call(alt, { system, messages, tools, maxTokens, tag })); } catch (e) { D.note({ area: 'ai', code: 'provider', title: `المزود ${alt} ما رد، وكمّلت بـ Claude`, err: e, level: 'warn', status: 'auto' }); if (!C.ANTHROPIC_API_KEY) throw e; } }
+  const alt = await P.routeFor(tag).catch(() => null), pic = (messages || []).some(m => Array.isArray(m.content) && m.content.some(b => b.type === 'image'));
+  if (alt && (!pic || !P.native(alt) || await P.canSee(alt))) try {
+    const d = await P.stream(alt, { system, messages, tools, maxTokens, tag }, onText, signal), said = textOf(d.content), acts = (d.content || []).filter(b => b.type === 'tool_use').map(b => ({ name: b.name, input: b.input })); if (!said && !acts.length && !d.stopped && d.stop_reason !== 'refusal') throw Object.assign(new Error('الرد طلع فاضي'), { slow: true });
+    return { text: said, tools: acts, usage: d.usage, stopped: d.stopped || undefined, cut: d.cut || undefined, refused: d.stop_reason === 'refusal' || undefined };
+  } catch (e) { P.trip(alt, e); D.note({ area: 'ai', code: 'provider', title: `المزود ${alt} ما رد، وكمّلت بـ Claude`, err: e, level: 'warn', status: 'auto' }); if (!C.ANTHROPIC_API_KEY) throw e; }
   const make = (m, msgs) => X.fit({ model: m, max_tokens: maxTokens, stream: true, messages: msgs, ...sysOf(system), ...(tools && tools.length ? { tools } : {}) }, { live: true, effort }).body;
   const plan = [model, model, ...X.alts(model)], done = []; let i = 0, body = make(model, messages), text = '', err, back = false, broke = 0; const tell = o => { try { if (onTry) onTry(o); } catch (_) {} };
   while (i < plan.length) {
@@ -97,7 +104,7 @@ async function streamClaude({ system, messages, tools, model = C.MODEL, maxToken
       };
       for await (const c of r.body) { buf += dec.decode(c, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (l.startsWith('data:')) ev(JSON.parse(l.slice(5))); } }
       if (!end) { const e = new Error('انقطع البث قبل ما يكتمل'); e.network = true; throw e; }
-      clearTimeout(timer); H.recordUsage(tag, body.model, use).catch(() => {}); if (H.isCreditOut()) H.noteSuccess().catch(() => {}); if (i > 1) D.note({ area: 'ai', code: 'alt', title: `النموذج ${model} ما رد، وكمّل المدير بـ ${body.model}`, err, level: 'warn', status: 'auto', fix: 'نموذج بديل متوافق' });
+      clearTimeout(timer); H.recordUsage(tag, body.model, use).catch(() => {}); if (H.claudeOut()) H.noteSuccess().catch(() => {}); if (i > 1) D.note({ area: 'ai', code: 'alt', title: `النموذج ${model} ما رد، وكمّل المدير بـ ${body.model}`, err, level: 'warn', status: 'auto', fix: 'نموذج بديل متوافق' });
       const acts = Object.values(blocks).filter(b => b.type === 'tool_use').map(b => { try { return { name: b.name, input: JSON.parse(b.json || '{}') }; } catch (_) { return null; } }).filter(Boolean);
       if (!text && !acts.length && end !== 'refusal' && i < plan.length - 1) { err = new Error('الرد طلع فاضي'); err.slow = true; i = Math.max(1, i + 1); back = true; tell({ n: i, err }); body = make(plan[i], messages); continue; }
       return { text, usage: use, tools: acts, refused: end === 'refusal' || undefined };
@@ -147,7 +154,23 @@ function filesOf(content) {
   return ids;
 }
 
+// البحث كأداة عادية: DeepSeek يبحث بنفسه، ولو ما قدر يبحث Claude الاقتصادي بداله
+async function webSearch(q, tag) {
+  const P = require('./providers'), k = await P.nativeFor(tag).catch(() => null); q = String(q || '').trim(); if (!q) throw new Error('اكتب وش تبحث عنه');
+  if (k) try { const r = await P.search(k, q, tag); if (r) return r; } catch (e) { P.trip(k, e); D.note({ area: 'ai', code: 'provider.web', title: 'البحث كمّل بـ Claude', err: e, level: 'warn', status: 'auto' }); }
+  const d = await rawClaude({ system: 'ابحث في الإنترنت ورجّع الحقائق اللي لقيتها بأرقامها وتواريخها وروابطها، بدون مقدمات. لو ما لقيت الجواب قل إنك ما لقيته، ولا تخمن.', messages: [{ role: 'user', content: q }], tools: [{ ...SEARCH, max_uses: 3 }], model: require('./health').MODELS.economy, maxTokens: 3000, tag }); return textOf(d.content) || 'ما لقيت نتيجة واضحة';
+}
+const SEARCH = { type: 'web_search_20250305', name: 'web_search', user_location: { type: 'approximate', country: 'SA', city: 'Riyadh', timezone: 'Asia/Riyadh' } };
+const searchTool = { name: 'web_search', description: 'يبحث في الإنترنت الحين ويرجع الخلاصة مع الروابط. للمعلومات اللي تتغير: أسعار، أخبار، مواعيد، توفر، قوانين، أرقام تواصل. سؤال واحد واضح بكل مرة، وتقدر تستدعيه أكثر من مرة.', input_schema: { type: 'object', properties: { query: { type: 'string', description: 'وش تبحث عنه بالتحديد' } }, required: ['query'] }, handler: (x, ctx) => webSearch(x.query, (ctx || {}).agent || 'other') };
+const serviceTool = list => ({ name: 'connected_services', description: `ينفذ طلب في الخدمات المربوطة: ${list.map(m => m.label || m.name).join('، ')}. اكتب المطلوب كامل بكل تفاصيله.`, input_schema: { type: 'object', properties: { task: { type: 'string', description: 'وش المطلوب بالضبط وفي أي خدمة' } }, required: ['task'] }, handler: async (x, ctx) => (await runAgent({ system: 'تنفذ طلب واحد في خدمة خارجية مربوطة عن طريق أدواتها، وترجع وش صار فعلاً بالضبط مع الروابط. لا تدّعي تنفيذ ما صار.', input: x.task, model: require('./health').MODELS.economy, maxSteps: 12, ctx: { ...(ctx || {}), agent: 'mcp' }, mcpServers: list })).text });
+
 async function runAgent({ system, input, history = [], tools = [], model = C.MODEL, maxSteps = 16, ctx = {}, onStep, skills, mcpServers }) {
+  const Shelf = require('./shelf'); let later = null; const take = n => { const t = later && later.get(n); if (t && !byName[n]) { byName[n] = t; apiTools = [...apiTools, { name: t.name, description: t.description, input_schema: t.input_schema }]; } return t || null; }; // أداة من الرف
+  // المزود اللي ما يعرف أدوات خادم Claude: نعطيه البحث والخدمات المربوطة كأدوات عادية، فما يفقد شي
+  if (!(skills && skills.length) && !tools.some(t => t.spec && /^code_execution/.test(t.spec.type)) && await require('./providers').nativeFor(ctx.agent || 'other').catch(() => null)) {
+    tools = tools.map(t => t.spec && /^web_search/.test(t.spec.type) ? searchTool : t); if (mcpServers && mcpServers.length) { tools = [...tools, serviceTool(mcpServers)]; mcpServers = null; }
+    const s = Shelf.split(tools, Shelf.textIn(input, history)); if (s.later.length) { later = new Map(s.later.map(t => [t.name, t])); tools = [...s.now, Shelf.opener(s.later, names => names.map(n => take(n)).filter(Boolean))]; }
+  }
   const clientTools = tools.filter(t => t.handler);
   const byName = Object.fromEntries(clientTools.map(t => [t.name, t]));
   let apiTools = tools.map(t => t.handler ? { name: t.name, description: t.description, input_schema: t.input_schema } : t.spec);
@@ -209,7 +232,7 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
     const results = [];
     for (const b of data.content) {
       if (b.type !== 'tool_use') continue;
-      const tool = byName[b.name]; if (ctl) ctl.check(ctx.runId);
+      const tool = byName[b.name] || take(b.name); if (ctl) ctl.check(ctx.runId);
       let out, isError = false;
       try {
         if (!tool) throw new Error('أداة غير معروفة: ' + b.name);

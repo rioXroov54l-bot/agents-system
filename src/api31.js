@@ -13,9 +13,12 @@ module.exports = function mount(app, wrap) {
   // ---------- مزودو الذكاء ----------
   app.get('/api/ai', ok(async () => {
     const s = await db.getSettings(), { AGENTS } = require('./agents'), t = await H.totals(), by = (c, w) => db.many(`SELECT ${c} AS k, sum(cost)::float AS cost, count(*)::int AS n FROM ai_usage WHERE at >= now() - interval '30 days' ${w || ''} GROUP BY 1 ORDER BY 2 DESC LIMIT 14`);
-    return { mode: s.ai_mode || 'balanced', budget: Number(s.monthly_budget || 0), hard_cap: !!s.hard_cap, totals: t, sar: 3.75, providers: await P.list(), routes: { agents: {}, fallback: '', ...(s.ai_routes || {}) }, personal: P.PERSONAL, claude_only: P.CLAUDE_ONLY, agents: [['manager', 'المدير'], ...Object.entries(AGENTS).map(([k, a]) => [k, a.name, !!a.web])],
+    return { mode: s.ai_mode || 'balanced', budget: Number(s.monthly_budget || 0), hard_cap: !!s.hard_cap, totals: t, sar: 3.75, providers: await P.list(), routes: { agents: {}, fallback: '', all: '', ...(s.ai_routes || {}) }, down: P.down(), caps: s.ai_caps || {}, personal: P.PERSONAL, claude_only: P.CLAUDE_ONLY, saver: await H.saverView(), agents: [['manager', 'السكرتير (المدير)'], ['board', 'مجلس الإدارة'], ...Object.entries(AGENTS).map(([k, a]) => [k, a.name, !!a.web])],
       by_agent: await by('agent'), by_provider: await by("coalesce(provider,'claude')||' · '||model"), by_project: await db.many("SELECT p.id, p.title AS k, sum(u.cost)::float AS cost, count(*)::int n FROM ai_usage u JOIN st_projects p ON p.id=u.project_id GROUP BY p.id, p.title ORDER BY 3 DESC LIMIT 10"), days: await db.many("SELECT to_char((at AT TIME ZONE 'Asia/Riyadh')::date,'MM-DD') AS d, sum(cost)::float AS cost FROM ai_usage WHERE at > now() - interval '14 days' GROUP BY 1 ORDER BY 1") };
   }));
+  app.post('/api/ai/p/:key/take', act(async q => P.takeAll(q.params.key, { on: q.body.on !== false, secret: q.body.secret, model: q.body.model, consent: q.body.consent === true })));
+  app.get('/api/ai/p/:key/balance', act(async q => P.balance(q.params.key)));
+  app.post('/api/ai/saver', act(async q => H.saver(!!q.body.on)));
   app.post('/api/ai/routes', act(async q => P.setRoutes(q.body)));
   app.post('/api/ai/p/:key', act(async q => P.save(q.params.key, q.body)));
   app.delete('/api/ai/p/:key', act(async q => { await P.remove(q.params.key); }));
