@@ -79,7 +79,7 @@ async function tick(s) {
 }
 const def = (name, description, input_schema, handler) => { T[name] = { name, description, input_schema, handler }; };
 def('evo_status', 'حالة التطوير المستمر: آخر فحص، المقترحات، الاختبارات، الفحص الذاتي.', S({}, []), async () => { const o = await overview(); return { counts: o.counts, last_check: o.check, last_test: o.tests[0], items: o.items.slice(0, 15).map(i => ({ id: i.id, title: i.title, status: i.status, reason: i.reason, benefit: i.data.benefit })) }; });
-def('evo_check', 'يفحص الآن إصدارات كل المكونات اللي يعتمد عليها النظام.', S({}, []), async () => { const r = await checkReleases(); return { checked: r.checked, new: r.found.map(x => x.title), errors: r.errors }; });
+def('evo_check', 'يفحص الحين إصدارات كل المكونات اللي يعتمد عليها النظام.', S({}, []), async () => { const r = await checkReleases(); return { checked: r.checked, new: r.found.map(x => x.title), errors: r.errors }; });
 def('evo_discover', 'يبحث عن أدوات وميزات ونماذج جديدة تفيد النظام ويسجلها كمقترحات.', S({ focus: str() }, []), async a => (await discover(a)).map(i => ({ id: i.id, title: i.title, url: i.url, ...i.data })));
 def('evo_selftest', 'يشغل الفحص الذاتي الكامل ويرجع النتيجة الحقيقية.', S({}, []), async () => require('./selftest').runAll());
 module.exports = { checkReleases, analyzeErrors, discover, capabilities, sandboxTest, queueTest, decide, overview, tick, WATCH, cmp };

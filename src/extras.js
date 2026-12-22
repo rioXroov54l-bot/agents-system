@@ -113,7 +113,7 @@ async function greetingFor(o) {
   const contact = o.phone ? { phone: o.phone } : await db.one("SELECT name, phone, relation FROM customers WHERE phone IS NOT NULL AND (name ILIKE $1 OR $1 ILIKE '%' || name || '%') ORDER BY length(name) LIMIT 1", ['%' + o.person + '%']).catch(() => null);
   const s = await db.getSettings(), owner = (s.profile || {}).name || '';
   const label = o.type === 'birthday' ? 'عيد ميلاد' : o.type === 'anniversary' ? 'ذكرى' : 'مناسبة';
-  const text = String(await llm.ask(`اكتب رسالة تهنئة واتساب قصيرة (2-3 أسطر) دافية وبلهجة سعودية مهذبة من ${owner || 'المرسل'} إلى ${o.person} بمناسبة ${label}${o.age ? ' (' + o.age + ')' : ''}. ${o.notes ? 'معلومة: ' + o.notes + '.' : ''} إيموجي أو اثنين. اكتب نص الرسالة فقط بدون توقيع آلي.`, 'اكتب التهنئة', { model: C.FAST_MODEL, maxTokens: 200 }).catch(() => '')).trim()
+  const text = String(await llm.ask(`اكتب رسالة تهنئة واتساب قصيرة (2-3 أسطر) دافية وبلهجة سعودية عامة مهذبة من ${owner || 'المرسل'} إلى ${o.person} بمناسبة ${label}${o.age ? ' (' + o.age + ')' : ''}. ${o.notes ? 'معلومة: ' + o.notes + '.' : ''} إيموجي أو اثنين. اكتب نص الرسالة فقط بدون توقيع آلي.`, 'اكتب التهنئة', { model: C.FAST_MODEL, maxTokens: 200 }).catch(() => '')).trim()
     || `كل عام وأنت بخير يا ${o.person} 🎉 الله يسعدك ويحقق لك كل اللي تتمناه.`;
   return { contact, text, label };
 }
@@ -131,7 +131,7 @@ async function occasionGreeting(o) {
 def('gmail_cleanup', 'تنظيف جماعي للإيميل: يطبق إجراء على كل الإيميلات المطابقة (حتى 500). أمثلة: أرشفة العروض (category:promotions)، تعليم كل غير المقروء كمقروء (is:unread)، حذف إيميلات جهة معينة (from:x). الإجراءات: archive | read | trash | spam | star.',
   S({ query: str('صيغة بحث Gmail'), action: str('archive | read | trash | spam | star'), max: int('الحد (افتراضي 300)') }, ['query', 'action']),
   async (a, ctx = {}) => {
-    if (!ctx.byOwner) throw new Error('التنظيف الجماعي بطلب المالك فقط');
+    if (!ctx.byOwner) throw new Error('التنظيف الجماعي بطلب المالك بس');
     const r = await require('./google').gmailBulk(a);
     await db.log('email', `🧹 تنظيف: ${r.action} على ${r.count} إيميل (${a.query})`);
     return r;

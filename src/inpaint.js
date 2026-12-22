@@ -1,0 +1,35 @@
+// شيل عنصر من صورة وتعبئة مكانه من نسيج الصورة نفسها (PatchMatch متعدد المقاسات). على المعالج وبدون إرسال الصورة لأي أحد.
+// مناسب للأشياء الصغيرة والمتوسطة على خلفيات لها نسيج (جدار، أرض، سماء، طاولة). اللي ورا الشي ما ينعرف، فالتعبئة تخمين مقنع مو حقيقة.
+const P = 3; // نصف الرقعة (7×7)
+function level(img, hole, w, h, init, iters, rnd) {
+  const n = w * h, C = img, tgt = [], okS = new Uint8Array(n); { const I = new Int32Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += hole[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } } const sum = (x0, y0, x1, y1) => I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]; for (let y = P; y < h - P; y++) for (let x = P; x < w - P; x++) { const s = sum(x - P, y - P, x + P + 1, y + P + 1); if (!s) okS[y * w + x] = 1; else tgt.push(y * w + x); } }
+  const src = []; for (let i = 0; i < n; i++) if (okS[i]) src.push(i); if (src.length < 30) return null; const map = new Int32Array(n).fill(-1), cost = new Float64Array(n), rand = () => src[(rnd() * src.length) | 0];
+  const dist = (a, b, lim) => { let s = 0; const ax = a % w, bx = b % w; void ax; void bx; for (let y = -P; y <= P; y++) { let p = (a + y * w - P) * 3, q = (b + y * w - P) * 3; for (let x = 0; x < (2 * P + 1) * 3; x++) { const d = C[p++] - C[q++]; s += d * d; } if (s > lim) return s; } return s; };
+  for (const t of tgt) { const g = init ? init(t) : -1; map[t] = g >= 0 && okS[g] ? g : rand(); }
+  const T = new Set(tgt), acc = new Float64Array(n * 3), wt = new Float64Array(n);
+  for (let it = 0; it < iters; it++) {
+    for (const t of tgt) cost[t] = dist(t, map[t], Infinity);
+    for (let pm = 0; pm < 3; pm++) { const rev = (pm + it) & 1, st = rev ? -1 : 1; for (let k = 0; k < tgt.length; k++) { const t = tgt[rev ? tgt.length - 1 - k : k]; let b = map[t], c = cost[t]; const tr = s => { if (s < 0 || s >= n || !okS[s] || s === b) return; const d = dist(t, s, c); if (d < c) { c = d; b = s; } }; for (const nb of [t - st, t - st * w]) if (T.has(nb)) tr(map[nb] + (t - nb)); let R = Math.max(w, h); const by = (b / w) | 0, bx = b % w; while (R > 1) { const y = Math.max(P, Math.min(h - P - 1, by + ((rnd() * 2 - 1) * R | 0))), x = Math.max(P, Math.min(w - P - 1, bx + ((rnd() * 2 - 1) * R | 0))); tr(y * w + x); R *= .5; } map[t] = b; cost[t] = c; } }
+    // تصويت: كل بكسل ناقص = متوسط موزون من الرقع اللي تغطيه
+    acc.fill(0); wt.fill(0); const cs = tgt.map(t => cost[t]).sort((a, b) => a - b), sg = Math.max(60, cs[(cs.length * .7) | 0] || 60); for (const t of tgt) { const s = map[t], g = Math.exp(-cost[t] / (1.2 * sg)) + 1e-5; for (let y = -P; y <= P; y++) for (let x = -P; x <= P; x++) { const q = t + y * w + x; if (!hole[q]) continue; const r = (s + y * w + x) * 3; acc[q * 3] += C[r] * g; acc[q * 3 + 1] += C[r + 1] * g; acc[q * 3 + 2] += C[r + 2] * g; wt[q] += g; } }
+    for (let i = 0; i < n; i++) if (hole[i] && wt[i]) for (let c = 0; c < 3; c++) C[i * 3 + c] = acc[i * 3 + c] / wt[i];
+  }
+  return { map, ok: okS };
+}
+const down = (img, hole, w, h) => { const W = w >> 1, H = h >> 1, o = new Float32Array(W * H * 3), m = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let k = 0; const i = y * W + x; for (const q of [(y * 2) * w + x * 2, (y * 2) * w + x * 2 + 1, (y * 2 + 1) * w + x * 2, (y * 2 + 1) * w + x * 2 + 1]) { if (hole[q]) { m[i] = 1; continue; } k++; for (let c = 0; c < 3; c++) o[i * 3 + c] += img[q * 3 + c]; } if (k) for (let c = 0; c < 3; c++) o[i * 3 + c] /= k; } return { img: o, hole: m, w: W, h: H }; };
+/** img: Float32Array RGB، hole: 1 = يتعبى. يعدل img مكانها */
+function inpaint(img, hole, w, h, seed = 7) {
+  let s = seed; const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, L = [{ img, hole, w, h }]; let hx = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; for (let i = 0; i < w * h; i++) if (hole[i]) { const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; hx++; } if (!hx) return false; let d = Math.min(x1 - x0, y1 - y0) + 1;
+  while (d > 14 && Math.min(L[L.length - 1].w, L[L.length - 1].h) > 40) { const l = L[L.length - 1]; L.push(down(l.img, l.hole, l.w, l.h)); d >>= 1; }
+  { const l = L[L.length - 1], n = l.w * l.h, fill = Uint8Array.from(l.hole); for (let guard = 0; guard < l.w + l.h; guard++) { let left = 0; const nx = []; for (let i = 0; i < n; i++) if (fill[i]) { let k = 0, a = [0, 0, 0]; const x = i % l.w; for (const q of [x ? i - 1 : -1, x < l.w - 1 ? i + 1 : -1, i - l.w, i + l.w]) if (q >= 0 && q < n && !fill[q]) { k++; for (let c = 0; c < 3; c++) a[c] += l.img[q * 3 + c]; } if (k) nx.push([i, a.map(v => v / k)]); else left++; } for (const [i, a] of nx) { for (let c = 0; c < 3; c++) l.img[i * 3 + c] = a[c]; fill[i] = 0; } if (!left) break; } }
+  let prev = null; for (let k = L.length - 1; k >= 0; k--) { const l = L[k], q = prev && L[k + 1]; const init = prev ? t => { const x = t % l.w, y = (t / l.w) | 0, X = Math.min(q.w - 1 - P, Math.max(P, x >> 1)), Y = Math.min(q.h - 1 - P, Math.max(P, y >> 1)), m = prev.map[Y * q.w + X]; return m < 0 ? -1 : Math.min(l.h - P - 1, ((m / q.w) | 0) * 2 + (y & 1)) * l.w + Math.min(l.w - P - 1, (m % q.w) * 2 + (x & 1)); } : null; if (prev) for (let i = 0; i < l.w * l.h; i++) if (l.hole[i]) { const m = init(i); if (m >= 0) for (let c = 0; c < 3; c++) l.img[i * 3 + c] = l.img[m * 3 + c]; } prev = level(l.img, l.hole, l.w, l.h, init, k === 0 ? 3 : 5, rnd) || prev; if (!prev) return false; }
+  seam(img, hole, w, h); return true;
+}
+// نذوّب الحد: فرق الإضاءة بين داخل التعبئة وبرا ينتشر بنعومة لجوا
+function seam(img, hole, w, h) {
+  const n = w * h, R = 4, edge = new Uint8Array(n), M = [0, 1, 2].map(() => new Float32Array(n)), idx = []; for (let i = 0; i < n; i++) if (hole[i]) { idx.push(i); const x = i % w, y = (i / w) | 0; if ((x && !hole[i - 1]) || (x < w - 1 && !hole[i + 1]) || (y && !hole[i - w]) || (y < h - 1 && !hole[i + w])) edge[i] = 1; }
+  for (const i of idx) { if (!edge[i]) continue; const x = i % w, y = (i / w) | 0, a = [0, 0, 0], b = [0, 0, 0]; let na = 0, nb = 0; for (let yy = Math.max(0, y - R); yy <= Math.min(h - 1, y + R); yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(w - 1, x + R); xx++) { const q = yy * w + xx; if (hole[q]) { nb++; for (let c = 0; c < 3; c++) b[c] += img[q * 3 + c]; } else { na++; for (let c = 0; c < 3; c++) a[c] += img[q * 3 + c]; } } if (na && nb) for (let c = 0; c < 3; c++) M[c][i] = Math.max(-46, Math.min(46, a[c] / na - b[c] / nb)); }
+  const inn = idx.filter(i => !edge[i]), it = Math.min(900, 60 + Math.round(Math.sqrt(idx.length) * 2.2)); for (const m of M) for (let k = 0; k < it; k++) for (let q = 0; q < inn.length; q++) { const i = inn[k & 1 ? inn.length - 1 - q : q], x = i % w, l = x ? m[i - 1] : m[i], r = x < w - 1 ? m[i + 1] : m[i], u = i >= w ? m[i - w] : m[i], d = i < n - w ? m[i + w] : m[i]; m[i] += 1.82 * ((l + r + u + d) / 4 - m[i]); }
+  for (const i of idx) for (let c = 0; c < 3; c++) img[i * 3 + c] = Math.max(0, Math.min(255, img[i * 3 + c] + M[c][i]));
+}
+module.exports = { inpaint };

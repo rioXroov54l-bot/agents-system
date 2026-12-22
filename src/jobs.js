@@ -1,13 +1,13 @@
 // طابور الأعمال الثقيلة (رندر، تحليل مقاطع، تصدير): في قاعدة البيانات عشان يكمل بعد إعادة التشغيل.
 // - يقدر المالك يوقف مؤقتاً، يستأنف، يلغي، أو يعيد المحاولة — من اللوحة أو المحادثة.
 // - لو العامل طاح (نبضه وقف) العمل يرجع للطابور ويكمل من الأجزاء الجاهزة بدل ما يعيد من الصفر.
-const db = require('./db'), D = require('./diag');
+const crypto = require('crypto'), db = require('./db'), D = require('./diag');
 const { Cancelled } = require('./ff');
 const handlers = {};
 const register = (kind, fn) => { handlers[kind] = fn; };
 // كل تغيير بالعمل يوصل اللوحة لحظياً
 const say = j => require('./bus').emit('job', { id: j.id, kind: j.kind, title: j.title, project: j.project_id, status: j.status, pct: j.progress || 0, stage: j.stage || null, error: j.error || null, room: (j.payload || {})._room || null, ...((j.payload || {})._conv ? { conv: j.payload._conv, msg: j.payload._msg || 0 } : {}) });
-const QUIET = /^media\./, live = new Map(); // الأعمال الجارية هنا: الإيقاف يوصلها فوراً
+const QUIET = /^media\./, live = new Map(), held = new Map(); // الأعمال الجارية هنا: الإيقاف يوصلها فوراً. held = رمز الاستلام لكل عمل
 let waiters = []; const wake = () => { const w = waiters; waiters = []; for (const f of w) f(); };
 const HEARTBEAT = 3000, STALE_S = 45, MAX_ATTEMPTS = 3;
 
@@ -32,37 +32,37 @@ async function recoverStale() {
 const LIGHT = /^(media\.|design\.|image\.|meeting\.|selftest)/;
 async function claim(lane) {
   const kinds = Object.keys(handlers).filter(k => lane !== 'light' || LIGHT.test(k)); if (!kinds.length) return null;
-  return db.one(`UPDATE jobs SET status='running', attempts=attempts+1, started_at=coalesce(started_at, now()), heartbeat_at=now(), error=NULL, stage='يبدأ'
-    WHERE id = (SELECT id FROM jobs WHERE status='queued' AND kind = ANY($1) ORDER BY priority DESC, id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [kinds]);
+  return db.one(`UPDATE jobs SET status='running', claim=$2, attempts=attempts+1, started_at=coalesce(started_at, now()), heartbeat_at=now(), error=NULL, stage='يبدأ'
+    WHERE id = (SELECT id FROM jobs WHERE status='queued' AND kind = ANY($1) ORDER BY priority DESC, id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`, [kinds, crypto.randomBytes(8).toString('hex')]);
 }
 
 // ينفذ عمل واحد إن وجد. يرجع true إذا اشتغل على شي
 async function runOne(lane) {
   const job = await claim(lane); if (!job) return false; say(job);
-  const ac = new AbortController(); live.set(Number(job.id), ac); let last = { progress: 0, stage: '' }, pushed = '';
+  const ac = new AbortController(), mine = job.claim; live.set(Number(job.id), ac); held.set(Number(job.id), mine); let last = { progress: 0, stage: '' }, pushed = '';
   const beat = setInterval(async () => {
     try {
-      const r = await db.one('UPDATE jobs SET heartbeat_at=now(), progress=$2, stage=$3 WHERE id=$1 AND status=\'running\' RETURNING status', [job.id, Math.round(last.progress), last.stage]);
-      if (!r) ac.abort(); // المالك أوقفه أو ألغاه
+      const r = await db.one('UPDATE jobs SET heartbeat_at=now(), progress=$2, stage=$3 WHERE id=$1 AND status=\'running\' AND claim=$4 RETURNING status', [job.id, Math.round(last.progress), last.stage, mine]);
+      if (!r) ac.abort(); // المالك أوقفه، أو عامل ثاني استلمه بعد ما تأخر نبضنا
     } catch (_) {}
   }, HEARTBEAT);
   const ctx = {
     job, signal: ac.signal,
-    progress: (pct, stage) => { last = { said: last.said, progress: Math.max(0, Math.min(100, pct)), stage: stage !== undefined ? stage : last.stage }; const k = Math.round(last.progress) + last.stage; if (stage !== undefined && k !== pushed) { pushed = k; db.q("UPDATE jobs SET progress=$2, stage=$3 WHERE id=$1 AND status='running'", [job.id, Math.round(last.progress), last.stage]).catch(() => {}); if (Date.now() - (last.said || 0) > 700) { const t = Date.now(); say({ ...job, status: 'running', progress: Math.round(last.progress), stage: last.stage }); last.said = t; } } }
+    progress: (pct, stage) => { last = { said: last.said, progress: Math.max(0, Math.min(100, pct)), stage: stage !== undefined ? stage : last.stage }; const k = Math.round(last.progress) + last.stage; if (stage !== undefined && k !== pushed) { pushed = k; db.q("UPDATE jobs SET progress=$2, stage=$3 WHERE id=$1 AND status='running' AND claim=$4", [job.id, Math.round(last.progress), last.stage, mine]).catch(() => {}); if (Date.now() - (last.said || 0) > 700) { const t = Date.now(); say({ ...job, status: 'running', progress: Math.round(last.progress), stage: last.stage }); last.said = t; } } }
   };
   try {
     const result = await require('./als').run({ project: job.project_id, room: (job.payload || {})._room }, () => handlers[job.kind](job.payload || {}, ctx));
     clearInterval(beat);
-    await db.q("UPDATE jobs SET status='done', progress=100, stage='اكتمل', result=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, JSON.stringify(result || {})]); say({ ...job, status: 'done', progress: 100, stage: 'اكتمل' });
+    if (!(await db.one("UPDATE jobs SET status='done', progress=100, stage='اكتمل', result=$2, finished_at=now() WHERE id=$1 AND status='running' AND claim=$3 RETURNING id", [job.id, JSON.stringify(result || {}), mine]))) return true; say({ ...job, status: 'done', progress: 100, stage: 'اكتمل' });
     if (!QUIET.test(job.kind)) await db.log('job', `✅ ${job.title}`); if (/^(video\.(auto|render)|design\.)/.test(job.kind)) require('./automations').emit('job', { title: job.title, project: job.project_id, kind: job.kind }, 'j' + job.id).catch(() => {});
   } catch (e) {
     clearInterval(beat);
     if (e instanceof Cancelled || e.cancelled || ac.signal.aborted) { await db.log('job', `⏹️ توقف: ${job.title}`); return true; } // الحالة غيّرها المالك
     console.error('job', job.id, e.message);
-    await db.q("UPDATE jobs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, D.nice(e).slice(0, 800)]); say({ ...job, status: 'failed', error: D.nice(e) });
+    if (!(await db.one("UPDATE jobs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running' AND claim=$3 RETURNING id", [job.id, D.nice(e).slice(0, 800), mine]))) return true; say({ ...job, status: 'failed', error: D.nice(e) });
     await db.log('error', `⚠️ ${job.title}: ${D.nice(e)}`); await D.note({ area: 'job', code: job.kind, title: `«${String(job.title).slice(0, 80)}» ما اكتمل: ${D.nice(e)}`, err: e, meta: { job: job.id } });
     if (handlers[job.kind].onFail) await handlers[job.kind].onFail(job, e).catch(() => {});
-  } finally { live.delete(Number(job.id)); }
+  } finally { clearInterval(beat); live.delete(Number(job.id)); held.delete(Number(job.id)); }
   return true;
 }
 
@@ -92,5 +92,7 @@ function start({ lanes } = {}) {
   })();
 }
 const stop = () => { on = false; };
+/** إيقاف مرتب: أعمالنا نحن بس ترجع للطابور وتكمل من الأجزاء الجاهزة، وعمليات FFmpeg توقف معها */
+async function release() { on = false; const ids = [...held.keys()], cl = [...held.values()]; if (ids.length) await db.q("UPDATE jobs SET status='queued', attempts=greatest(attempts-1,0), stage='ينتظر رجوع العامل' WHERE id = ANY($1) AND claim = ANY($2) AND status='running'", [ids, cl]).catch(() => {}); for (const a of live.values()) a.abort(); }
 
-module.exports = { register, enqueue, enqueue0, wake, runOne, recoverStale, act, pauseAll, start, stop, handlers };
+module.exports = { register, enqueue, enqueue0, wake, runOne, recoverStale, act, pauseAll, start, stop, handlers, release };

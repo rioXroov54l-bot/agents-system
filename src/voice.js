@@ -34,7 +34,7 @@ const transcribe = async (b, mime, o) => (await transcribeX(b, mime, o)).text;
 // مع درجة الوضوح (lp): قريب من الصفر = واضح
 async function transcribeX(base64, mime = 'audio/ogg', { prompt, hot } = {}) {
   const buf = Buffer.from(base64, 'base64');
-  if (buf.length > 24e6) throw new Error('الرسالة الصوتية طويلة جداً');
+  if (buf.length > 24e6) throw new Error('الرسالة الصوتية طويلة مرة');
   const s = await db.getSettings().catch(() => ({}));
   const groq = process.env.GROQ_API_KEY || s.groq_key, openai = process.env.OPENAI_API_KEY || s.openai_key;
   const E = require('./ears'), tries = [];

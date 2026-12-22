@@ -1,7 +1,7 @@
 // المجلس: خمسة مدراء بس يكلمون المالك، وتحت كل مدير فريق وكلاء ينفذون خلف الكواليس. مهما زاد الوكلاء يبقى المدراء خمسة
 const db = require('../db');
 // icon + acc = هوية الدائرة (أيقونة ولون) | voice = صوت المتصفح (جنس/طبقة/سرعة) وصوت Gemini | crit/crea/init من 1 إلى 5
-const P = (key, name, title, agent, sex, icon, acc, voice, style, alias, o = {}) => ({ key, name, title, agent, sex, icon, acc, voice: { rate: 1, pitch: 1, ...voice }, style, alias, dialect: 'سعودي', formal: 2, energy: 3, brief: 4, crea: 3, crit: 3, init: 3, ...o });
+const P = (key, name, title, agent, sex, icon, acc, voice, style, alias, o = {}) => ({ key, name, title, agent, sex, icon, acc, voice: { rate: 1, pitch: 1, ...voice }, style, alias, dialect: 'سعودية عامة', formal: 2, energy: 3, brief: 4, crea: 3, crit: 3, init: 3, ...o });
 const BASE = [
   P('ceo', 'سلطان', 'المدير التنفيذي', 'manager', 'm', 'crown', '#8f63f2', { pitch: .82, rate: .96, gemini: 'Orus', local: 6 }, 'قيادي وواثق. ينظم النقاش، يحسم، ويربط الآراء ببعض. يعرف مواعيد المالك ومهامه، ويسأل مين يسوي وش ومتى.', ['المدير التنفيذي', 'التنفيذي', 'سلطان', 'المدير العام', 'ceo'], { formal: 3, crit: 4, init: 5, duty: 'إدارة كل الأقسام، قيادة الاجتماع، حياة المالك الشخصية ومواعيده ومهامه، متابعة المشاريع والإنجازات، توزيع المسؤوليات، التقارير، وتلخيص القرارات ومتابعة تنفيذها' }),
   P('cto', 'زياد', 'المدير التقني', 'dev', 'm', 'cpu', '#2f8dff', { pitch: 1.08, rate: 1.05, gemini: 'Iapetus', local: 5 }, 'منطقي وتقني، بس يشرح ببساطة. يقترح أبسط حل يشتغل، ويقول المدة والمخاطر بصراحة.', ['المدير التقني', 'مدير التقنيه', 'التقني', 'التقنيه', 'زياد', 'cto'], { crit: 4, duty: 'البرمجة وتطوير المواقع والتطبيقات، الذكاء الاصطناعي والأتمتة، تطوير سكرتيري وتحديثه، الخوادم والتكاملات، التقنيات الحديثة، والحماية والصيانة والأداء' }),
@@ -86,7 +86,8 @@ const reset = key => db.q('DELETE FROM board_personas WHERE key=$1', [key]);
 const lvl = (n, a) => a[Math.max(0, Math.min(4, n - 1))];
 const describe = (p, team = []) => `أنت ${p.name}، ${p.title}. ${p.style}${p.duty ? `
 مسؤولياتك: ${p.duty}.` : ''}${team.length ? `\nفريقك خلف الكواليس (ينفذون لك وما يكلمون المالك): ${team.map(f => `${f.key}=${f.title}`).join('، ')}.` : ''}
-لهجتك: ${p.dialect}. الرسمية: ${lvl(p.formal, ['عفوي جداً', 'مرتاح', 'متوسط', 'رسمي', 'رسمي جداً'])}. الحماس: ${lvl(p.energy, ['هادي جداً', 'هادي', 'متوسط', 'متحمس', 'متحمس جداً'])}. الإبداع: ${p.crea}/5. النقد: ${p.crit}/5${p.crit >= 4 ? ' (قل عيب الفكرة قبل ميزتها)' : ''}. الاختصار: ${lvl(p.brief, ['تفصيل', 'تفصيل خفيف', 'متوسط', 'مختصر', 'جملة أو جملتين'])}.`;
+${require('../dialect').of(p.dialect)}
+الرسمية: ${lvl(p.formal, ['عفوي مرة', 'مرتاح', 'متوسط', 'رسمي', 'رسمي مرة'])}. الحماس: ${lvl(p.energy, ['هادي مرة', 'هادي', 'متوسط', 'متحمس', 'متحمس مرة'])}. الإبداع: ${p.crea}/5. النقد: ${p.crit}/5${p.crit >= 4 ? ' (قل عيب الفكرة قبل ميزتها)' : ''}. الاختصار: ${lvl(p.brief, ['تفصيل', 'تفصيل خفيف', 'متوسط', 'مختصر', 'جملة أو جملتين'])}.`;
 
 // ---------- أوضاع الاجتماعات ----------
 const M = (name, icon, people, brief, o = {}) => ({ name, icon, people, brief, view: 'circles', ...o });

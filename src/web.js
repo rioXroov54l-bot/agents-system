@@ -197,7 +197,7 @@ const maskDigits = t => String(t || '').replace(/\d(?=\d{2})/g, '•');
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
 const num = d => ({ type: 'integer', description: d });
-const ownerOnly = ctx => { if (!ctx.byOwner) throw new Error('المتصفح للمالك فقط'); };
+const ownerOnly = ctx => { if (!ctx.byOwner) throw new Error('المتصفح للمالك بس'); };
 
 T.web_open = { name: 'web_open', description: 'يفتح رابط في المتصفح ويرجع محتوى الصفحة وعناصرها المرقمة.', input_schema: S({ url: str('رابط كامل يبدأ بـ https://') }, ['url']),
   handler: async ({ url }, ctx) => {

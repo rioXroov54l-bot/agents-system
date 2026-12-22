@@ -53,7 +53,7 @@ async function analyzeVideo(file, info, outDir, prefix, { signal, onTime } = {})
   const fps = Math.min(5, Math.max(1, 1500 / Math.max(1, dur)));
   const vf = [info.hdr && caps.zscale ? TONEMAP : null, `fps=${fps.toFixed(3)}`, `scale=${W}:${H}:flags=area`, 'format=rgb24'].filter(Boolean).join(',');
   const { stdout } = await ff.run(['-i', file, '-an', '-vf', vf, '-f', 'rawvideo', 'pipe:1'], { capture: true, signal, onTime });
-  const fr = measure(stdout); if (fr.length < 2) throw new Error('الفيديو قصير جداً أو تالف');
+  const fr = measure(stdout); if (fr.length < 2) throw new Error('الفيديو قصير مرة أو خربان');
   // حدود المشاهد: قفزة في الألوان + الحركة أعلى بكثير من المعتاد
   const med = pctl(fr.slice(1).map(x => x.motion), .5), cuts = [0];
   for (let i = 1; i < fr.length; i++) if (fr[i].hd > .22 && fr[i].motion > Math.max(9, med * 2.5) && (i - cuts[cuts.length - 1]) / fps > .5) cuts.push(i);

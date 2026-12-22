@@ -268,7 +268,7 @@ const one = async (sql, params) => (await q(sql, params)).rows[0] || null;
 // إدخال/تحديث عام بأعمدة مسموحة فقط
 async function insert(table, data, cols) {
   const keys = Object.keys(data).filter(k => cols.includes(k) && data[k] !== undefined);
-  if (!keys.length) throw new Error('لا توجد بيانات');
+  if (!keys.length) throw new Error('ما فيه بيانات');
   const vals = keys.map(k => jsonify(data[k]));
   return one(`INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map((_, i) => '$' + (i + 1)).join(',')}) RETURNING *`, vals);
 }

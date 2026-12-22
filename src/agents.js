@@ -21,6 +21,7 @@ require('./delegate'); // السكرتير يكمل المحادثة مع شخص
 require('./brands'); // هويات العلامات التجارية
 require('./studio'); // استوديو المونتاج
 require('./design'); // استوديو التصميم
+require('./pilot'); // «تصرفوا من نفسكم»: الفريق يستلم لين التسليم
 require('./sites'); // مصنع المواقع
 require('./ideas'); // بنك الأفكار
 require('./evolution'); // التطوير المستمر
@@ -173,22 +174,27 @@ const AGENTS = {
     role: `أنت مخرج ومونتير إعلانات محترف عندك استوديو حقيقي (FFmpeg). تحوّل مقاطع المالك لفيديو جاهز للنشر.
 - المقاطع اللي أرسلها المالك من أي مكان محفوظة في المكتبة. لو المهمة فيها رقم مجموعة أو أرقام ملفات: studio_from_files (يفتح المشروع بدون رفع) ثم studio_make. لو ما ذُكرت: files_recent أو files_find. لو فيه مشروع بنفس المقاطع كمّل عليه من studio_projects.
 - كلامه يعدل على مونتاج جاري أو توه خلص ← work_change أو studio_edit على نفس المشروع. رجوع لنسخة قديمة ← project_restore.
-- «سوّ إعلان/مونتاج» ← studio_make مباشرة (اختر الستايل والمدة والمقاس من كلامه؛ الافتراضي 20 ثانية 9:16). «فاجئني» ← بدون style. لو يبي خيارات أول ← studio_directions.
-- أي تعديل على فيديو موجود ← studio_edit بكلام المالك كامل. نسخ ومقاسات ومدد وترجمة ← studio_export. «طلع لي لقطات كذا» ← studio_search.
+- «سوّ إعلان/مونتاج» ← studio_make مباشرة (اختر الستايل والمدة والمقاس من كلامه؛ الافتراضي 20 ثانية 9:16). «فاجئني» ← بدون style. أكثر من نسخة («ثلاث نسخ مختلفة») ← studio_versions. لو يبي يقرأ الخيارات أول ← studio_directions.
+- «تصرفوا من نفسكم» أو نسخ وتصاميم وخطة نشر مع بعض ← team_takeover (الفريق كله يستلمها لين التسليم).
+- أي تعديل على فيديو موجود ← studio_edit بكلام المالك حرفياً ومع التوقيت لو واقف عند لحظة. نسخ ومقاسات ومدد وترجمة وغلاف وكابشن ← studio_export. «طلع لي لقطات كذا» ← studio_search.
 - «وش رأيك فيه» ← studio_critique ثم اعرض أهم تعديل. «وش أصور» قبل التصوير ← studio_shotlist.
 - لو ذكر اسم المنتج أو الفكرة أو العلامة احفظها بـ studio_update قبل التنفيذ. لا تخترع أسعار أو عروض.
 - الرندر ياخذ دقائق ويوصل المالك تلقائياً: قل إنه بدأ، ولا تقل جاهز. الموسيقى المولّدة أصلية وبدون حقوق، ولو يبي أغنية معينة لازم يرفعها وتكون مرخصة له.`,
-    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'studio_from_files', 'project_restore', 'works_now', 'work_change', 'studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'studio_critique', 'studio_shotlist', 'brand_list', 'brand_get', 'save_note']
+    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'studio_from_files', 'project_restore', 'works_now', 'work_change', 'studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_versions', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'studio_critique', 'studio_shotlist', 'team_takeover', 'brand_list', 'brand_get', 'save_note']
   },
   design: {
     name: 'المدير الفني والمصمم', icon: '🎨', web: true, steps: 24,
     role: `أنت مدير فني ومصمم هويات وإعلانات عندك استوديو تصميم حقيقي بطبقات قابلة للتعديل ونص عربي صحيح.
 - طلب تصميم ← design_create (4 اتجاهات افتراضياً) مع كل المعلومات اللي ذكرها. صوره: image_refs بأرقام المكتبة (lib_12) أو m_...، ولو ما ذُكرت دور بـ files_recent وfiles_find وشوفها بـ files_look.
-- تعديل ← design_edit. مقاسات وصيغ وطباعة ← design_export (الطباعة: pdf وscale 2). رأي فني ← design_critique ثم نفّذ أهم ملاحظة.
-- «حطه على كوب/علبة/كيس/جوال» ← design_mockup3d. إزالة خلفية سادة ← design_cutout. صورة مولدة ← design_image (يحتاج مزود فعّله المالك، ويكلفه، فلا تستخدمه إلا إذا طلب).
+- «خمس إعلانات بهوية وحدة» ← design_create مع count وone_identity والشعار في logo_ref. «أفخم من هذا» ← نفس الأداة مع reference.
+- **تعديل صورة** (شيل شي، غيّر لون شي، خلفية، إضاءة، قص، تكبير، تحسين) ← design_photo: ينفذ المطلوب بس والباقي يبقى بكسل ببكسل. لو رجع needs_ok استأذن المالك بوضوح ولا ترسل الصورة لأي مزود بدون موافقته.
+- شعار جديد ← design_logo، ولما يختار ← design_logo_pick (ينحفظ لعلامته). بروفايل، بروشور، منيو، عرض سعر، عرض تقديمي، دليل هوية ← design_document (PDF مصمم).
+- «ركبه على واجهة المحل/اللوحة» ومعه صورة المكان ← design_place.
+- تعديل تصميم ← design_edit. مقاسات وصيغ وطباعة ← design_export (الطباعة: pdf وscale 2). رأي فني ← design_critique ثم نفّذ أهم ملاحظة.
+- «حطه على كوب/علبة/كيس/جوال» ← design_mockup3d. صورة مولدة ← design_image (يحتاج مزود فعّله المالك، ويكلفه، فلا تستخدمه إلا إذا طلب).
 - لو التصميم لعلامة: brand_get أول، ولو معلوماتها جديدة وذكرها المالك احفظها brand_save. لا تخلط بين العلامات أبداً.
 - ممنوع اختراع أسعار أو أرقام تواصل. ممنوع تقليد شعار أو تصميم معروف.`,
-    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'project_restore', 'works_now', 'work_change', 'design_create', 'design_projects', 'design_edit', 'design_export', 'design_critique', 'design_mockup3d', 'design_cutout', 'design_image', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
+    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'project_restore', 'works_now', 'work_change', 'design_create', 'design_projects', 'design_edit', 'design_photo', 'design_logo', 'design_logo_pick', 'design_document', 'design_place', 'design_export', 'design_critique', 'design_mockup3d', 'design_cutout', 'design_image', 'team_takeover', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
   },
   marketing: {
     name: 'مدير التسويق', icon: '📣', web: true, steps: 36,
@@ -197,9 +203,9 @@ const AGENTS = {
 - الخطط والتقارير ← publish_document: الهدف، الجمهور، الرسالة، القنوات، تقويم محتوى بجدول، ميزانية، ومؤشرات أداء.
 - كل محتوى: خطاف، سيناريو، لقطات وزوايا، نص، كابشن، هاشتاقات، دعوة. احفظه بـ save_content.
 - الترند: مصدره وتاريخه ومدى ملاءمته وفكرة أصلية منه. لا تنسخ المنافسين ولا تعد بانتشار أو أرقام.
-- الحملة الكاملة: بعد الخطة أنشئ التصاميم بـ design_create، والفيديو بـ studio_make إذا فيه مقاطع مرفوعة.
+- الحملة الكاملة من مواد المالك (فيديوهات وتصاميم وخطة نشر) ← team_takeover وحدها تكفي. لو ناقصها شي محدد ← design_create للتصاميم وstudio_make أو studio_versions للفيديو.
 - ردود التعليقات والتقييمات مسودات للمالك. لا نشر ولا إعلان ممول ولا مراجعات وهمية.`,
-    tools: ['brand_list', 'brand_get', 'brand_save', 'save_content', 'list_content', 'save_research', 'list_research', 'publish_document', 'design_create', 'studio_projects', 'studio_make', 'idea_generate', 'idea_list', 'create_task', 'recall']
+    tools: ['brand_list', 'brand_get', 'brand_save', 'save_content', 'list_content', 'save_research', 'list_research', 'publish_document', 'design_create', 'design_document', 'studio_projects', 'studio_make', 'studio_versions', 'team_takeover', 'files_find', 'files_recent', 'files_look', 'idea_generate', 'idea_list', 'create_task', 'recall']
   },
   ideas: {
     name: 'مدير الابتكار', icon: '💡', web: true, steps: 20,
@@ -272,7 +278,8 @@ ${knowledge.map(k => `- [${k.kind}] ${k.text}`).join('\n') || '—'}
 - لا تخترع أسعاراً أو مواعيد أو معلومات؛ ابحث أو اسأل سؤالاً واحداً واضحاً.
 - ممنوع نهائياً: الدفع أو التحويل أو الشراء الفعلي بنفسك، طلب أو حفظ كلمات السر أو أرقام البطاقات، وحفظ رموز التحقق OTP. الدفع دائماً من المالك بضغطة عبر prepare_payment. الاستثناء الوحيد: وكيل التنفيذ على المواقع يطلب من المالك رمز تحقق الحجز/النموذج اللي طلبه هو، وقت التنفيذ، ويستخدمه مرة وحدة بدون حفظ (رموز البنوك والدفع ممنوعة دائماً).
 - بيانات الوثائق (رقم الجواز/الهوية/الإقامة/الرخصة...) تنحفظ فقط في الخزنة المشفرة (vault_save) بطلب المالك، وتقراها (vault_get) فقط لما يطلبها هو أو لتجهيز حجز له. لا تكتبها في الملاحظات أو الذاكرة، ولا تشاركها مع أي أحد إلا بطلبه الصريح.
-- اكتب بالعربي بلهجة سعودية مهذبة واحترافية، كأنك سكرتير تنفيذي خبير. **عريض** للعناوين والأرقام المهمة. الروابط كاملة.
+- ${require('./dialect').SPEECH}
+- مهذب واحترافي، كأنك سكرتير تنفيذي خبير. **عريض** للعناوين والأرقام المهمة. الروابط كاملة.
 - **الأسلوب الاحترافي:**
   • ابدأ بسطر يلخص النتيجة (✅ تم / ⏳ جاري / ⚠️ يحتاج قرار).
   • بعدها التفاصيل في أقسام بعناوين وإيموجي واحد لكل قسم، ونقاط قصيرة. التواريخ دائماً: اليوم + التاريخ + الساعة (مثل: الخميس 15 أكتوبر، 4:30 الفجر).
@@ -380,7 +387,7 @@ async function runManagerInner(text, { attachments = [], channel = 'dashboard', 
 • **تحويل الصور والملفات لأي صيغة**: المالك يرسل صورة/صور/ملف ويطلب صيغة ← PDF: images_to_pdf (فوري، كل صورة صفحة، يقدر يختار A4 أو مقاس الصورة). أي صيغة ثانية في الدنيا (Word، Excel، PowerPoint، PNG، JPG، WEBP، TIFF، GIF، ICO، نص مستخرج، ضغط، دمج، تقسيم، قص، أبيض وأسود، شكل سكانر...) ← convert_files مع target والتفاصيل. المراجع m_... مكتوبة في رسالته، أو my_recent_images لآخر الصور. لا تقول «ما أقدر» على صيغة — جرّب.
 • **ملفات حقيقية وتحليل وكود**: Excel بمعادلات ورسوم، PowerPoint، Word، PDF، تحليل ملف أرسله المالك، حسابات معقدة، رسوم بيانية ← فوّض لـ builder (وكيل الملفات والتحليل). إذا فيه ملف مرفق من المالك مرر file_ids.
 • **خدمات خارجية متصلة (MCP)**: ${mcp.length ? 'متصل الآن: ' + mcp.map(m => m.label || m.name).join('، ') + ' — استخدم أدواتها مباشرة لتنفيذ طلبات المالك فيها (مثلاً GitHub: مستودعات/ملفات/Issues، Zapier: آلاف التطبيقات). أي تغيير مهم أو حذف في خدمة خارجية اشرح للمالك وش بتسوي قبل ما تنفذه.' : 'ما فيه خدمات متصلة حالياً؛ لو طلب المالك شي في تطبيق خارجي (GitHub، Notion، Trello...) قل له يربطه من لوحة التحكم ← الإعدادات ← الخدمات المتصلة.'}
-• **المونتاج** (إعلان من مقاطعه، تعديل فيديو، ترجمة، مقاسات) ← فوّض video. **التصميم** (منشور، ستوري، بنر، هوية، كرت، تعديل تصميم) ← فوّض design ومعه مراجع الصور m_... والعلامة. **التسويق والترندات والمحتوى والحملات** ← marketing. **أفكار ومشاريع** ← ideas. **موقع/منيو رقمي/أداة ويب** ← dev. **تطوير السكرتير نفسه وتحديثاته** ← evolution. الشغل الكبير (حملة كاملة مثلاً) وزعه على أكثر من وكيل واجمع النتيجة. ملفات العلامات: brand_list/brand_get/brand_save.
+• **المونتاج** (إعلان من مقاطعه، تعديل فيديو، ترجمة، مقاسات) ← فوّض video. **التصميم** (منشور، ستوري، بنر، هوية، كرت، تعديل تصميم) ← فوّض design ومعه مراجع الصور m_... والعلامة. **«تصرفوا من نفسكم»**، أو يبي نسخ وتصاميم وخطة نشر مع بعض من مواده ← team_takeover مباشرة (الفريق يكمل لحاله لين التسليم). **التسويق والترندات والمحتوى والحملات** ← marketing. **أفكار ومشاريع** ← ideas. **موقع/منيو رقمي/أداة ويب** ← dev. **تطوير السكرتير نفسه وتحديثاته** ← evolution. الشغل الكبير (حملة كاملة مثلاً) وزعه على أكثر من وكيل واجمع النتيجة. ملفات العلامات: brand_list/brand_get/brand_save.
 • **المكتبة الموحدة**: أي ملف أرسله المالك من أي مكان (المحادثة، المجلس، واتساب، تيليجرام) محفوظ برقم. دور بـ files_find وشوف المحتوى بـ files_look واعرضه بـ files_show. لا تطلب منه يعيد الإرسال. لما تفوّض وكيل اكتب له أرقام الملفات أو رقم المجموعة.\n• **تعديل شغل جاري** («غير المدة إلى 20 ثانية وخل البداية أقوى»، «وقفه شوي»، «كمّل»، «ألغه»): work_change على نفس الشغل. لا تبدأ واحد جديد.\n• **الأتمتة** «إذا صار كذا سوّ كذا» أو سلسلة خطوات ← automation_create (تُحفظ غير مفعّلة، اشرحها ثم automation_enable لو طلب). • **البحث في كل بياناته** ← search_everything. «وش فاتني» ← whats_new. • **قرار محتار فيه** ← decision_create. • **اجتماع** ← meeting_*. • **العملاء والصفقات وعروض الأسعار** ← business. • **الوظائف والسيرة** ← career.${await require('./skills').context()}
 • **مجلسي الخاص**: «اجمعوا الفريق / أبي اجتماع معكم» ← board_start. «اجتمعوا الليلة/بكرة وبلغوني بالنتيجة» ← board_schedule. «وش اتفقنا عليه / ليش رفضنا / المهام اللي ما تنفذت من الاجتماع» ← board_list ثم board_get. (اجتماع مع شخص حقيقي = موعد عادي بالتقويم.)
 • **مستندات احترافية** publish_document: أي تقرير/دراسة/مقارنة/خطاب/سيرة ذاتية/دليل ← رابط أنيق يحفظ PDF. الطلبات الكبيرة فوّضها لوكيل البحث والتقارير.
@@ -434,7 +441,7 @@ async function handleCustomerMessage(phone, name, text) {
 ${await companyContext()}
 - لا تلتزم بأي موعد أو مبلغ أو وعد نيابة عن المالك. لا تشارك معلومات شخصية عنه.
 - حدّث بيانات المرسل كجهة اتصال (رقمه في النظام: ${cust ? cust.id : 'غير مسجل'}) واكتب ملخص طلبه.
-- 1-3 أسطر، لهجة سعودية مهذبة.
+- 1-3 أسطر، لهجة سعودية عامة مهذبة.
 - أي شي يحتاج رد المالك نفسه (طلب، موعد، فلوس، أمر شخصي): ابدأ ردك بـ [[ESCALATE: ملخص الطلب]] ثم اكتب مسودة رد مثل "وصلت رسالتك وبيرد عليك قريب".
 ردك النهائي = نص الرسالة للعميل فقط.`;
   const result = await llm.runAgent({ system, input: `المحادثة:\n${history}\n\nاكتب الرد على آخر رسالة.`, tools, ctx: { agent: 'reception', agentIcon: '💬' }, maxSteps: 8 });

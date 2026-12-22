@@ -126,7 +126,7 @@ async function revoke() { await db.setSetting('phone_bridge', null); lastSeen = 
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
 const num = d => ({ type: 'number', description: d });
-const ownerOnly = ctx => { if (!ctx.byOwner) throw new Error('التحكم بالجوال للمالك فقط'); };
+const ownerOnly = ctx => { if (!ctx.byOwner) throw new Error('التحكم بالجوال للمالك بس'); };
 const fmtBoxes = boxes => (boxes || []).slice(0, 160).map(b => `«${b.t}» (${b.x},${b.y})`).join('\n') || '(ما فيه نص ظاهر — جرّب لقطة شاشة)';
 const asScreen = r => '📱 النص الظاهر على الشاشة (النص + نقطة الضغط x,y):\n' + fmtBoxes(r && r.boxes);
 const img = im => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: im.jpeg_b64 } });

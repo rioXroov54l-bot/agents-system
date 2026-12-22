@@ -297,7 +297,7 @@ def('create_invoice', 'أنشئ فاتورة ضريبية (من عرض سعر م
     } else {
       t = U.computeTotals(await fillItemPrices(a.items), a.discount || 0, s.vat_rate);
     }
-    if (!t.items.length) throw new Error('لا توجد بنود');
+    if (!t.items.length) throw new Error('ما فيه بنود');
     const number = await db.nextNumber('invoice');
     const due = new Date(Date.now() + (a.due_days ?? s.invoice_due_days) * 86400e3).toISOString().slice(0, 10);
     const inv = await db.insert('invoices', { number, customer_id: a.customer_id, quote_id: a.quote_id, items: t.items, subtotal: t.subtotal, discount: t.discount, vat: t.vat, total: t.total, due_date: due, notes: a.notes, token: db.token(), issue_date: U.riyadhDay() },

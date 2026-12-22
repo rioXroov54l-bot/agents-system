@@ -14,4 +14,6 @@ async function status() {
 }
 // كاش الرندر ينبني من جديد عند الحاجة، فحذفه آمن. ما نلمس مشروع فيه عمل شغال
 async function clearCache() { let n = 0; const busy = new Set((await db.many("SELECT project_id FROM jobs WHERE status IN ('running','queued','paused') AND project_id IS NOT NULL")).map(r => 'p' + r.project_id)), root = path.resolve(C.DATA_DIR, 'studio'); for (const p of await fsp.readdir(root).catch(() => [])) { if (!/^p\d+$/.test(p) || busy.has(p)) continue; const d = path.join(root, p, 'cache'); n += await dirSize(d); await fsp.rm(d, { recursive: true, force: true }); } sizes.at = 0; return n; }
-module.exports = { start, status, clearCache };
+// بقايا كتابة انقطعت (أسماؤها .tmp. دايم): تنشال بعد 6 ساعات. ما تلمس أي ملف مكتمل
+async function sweepTmp() { let n = 0; const root = path.resolve(C.DATA_DIR, 'studio'); for (const p of await fsp.readdir(root).catch(() => [])) for (const d of ['out', 'cache']) { const dir = path.join(root, p, d); for (const f of await fsp.readdir(dir).catch(() => [])) { if (!/\.tmp(\.\w+)?$/.test(f)) continue; const st = await fsp.stat(path.join(dir, f)).catch(() => null); if (st && Date.now() - st.mtimeMs > 6 * 36e5) { await fsp.unlink(path.join(dir, f)).catch(() => {}); n++; } } } return n; }
+module.exports = { start, status, clearCache, sweepTmp };

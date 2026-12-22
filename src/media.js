@@ -128,7 +128,7 @@ T.my_recent_images = { name: 'my_recent_images', description: 'الصور الل
 T.images_to_pdf = { name: 'images_to_pdf', description: 'يحوّل صورة أو عدة صور للمالك إلى ملف PDF واحد فوراً (كل صورة صفحة) ويرسله له. للـ PDF فقط؛ أي صيغة ثانية convert_files.',
   input_schema: S({ refs: refsSchema, count: { type: 'integer', description: 'آخر كم صورة (لو ما فيه refs)' }, page: { type: 'string', enum: ['a4', 'letter', 'a5', 'original'], description: 'a4 (افتراضي) أو original = بمقاس الصورة' }, orientation: { type: 'string', enum: ['auto', 'portrait', 'landscape'] }, margin_mm: { type: 'number' }, file_name: str('اسم الملف بدون امتداد') }),
   handler: async ({ refs, count, page = 'a4', orientation = 'auto', margin_mm = 6, file_name }, ctx) => {
-    if (!ctx.byOwner) throw new Error('للمالك فقط');
+    if (!ctx.byOwner) throw new Error('للمالك بس');
     const files = (await pick(refs, count)).filter(f => /^image\//.test(f.mime));
     if (!files.length) throw new Error('ما لقيت صور — اطلب من المالك يرسلها');
     if (files.some(f => !jpegInfo(f.data))) return 'فيه صور مو JPEG — استخدم convert_files بنفس المراجع وtarget=pdf.';
@@ -143,7 +143,7 @@ T.images_to_pdf = { name: 'images_to_pdf', description: 'يحوّل صورة أ�
 T.convert_files = { name: 'convert_files', description: 'يحوّل صور/ملفات المالك لأي صيغة يطلبها (Word، Excel، PowerPoint، PNG، JPG، WEBP، TIFF، GIF، ICO، نص مستخرج OCR، PDF بتنسيق خاص، ضغط/تصغير، دمج، تقسيم، قص، تغيير مقاس، أبيض وأسود، شكل «سكانر»...) عن طريق وكيل الملفات، ويرسل الناتج للمالك.',
   input_schema: S({ refs: refsSchema, count: { type: 'integer' }, target: str('الصيغة المطلوبة مثل docx أو xlsx أو png أو "نص"'), instructions: str('تفاصيل المالك: المقاس، الجودة، الاسم، الترتيب، اللغة...') }, ['target']),
   handler: async ({ refs, count, target, instructions }, ctx) => {
-    if (!ctx.byOwner) throw new Error('للمالك فقط');
+    if (!ctx.byOwner) throw new Error('للمالك بس');
     const files = await pick(refs, count);
     if (!files.length) throw new Error('ما لقيت الملفات — اطلب من المالك يرسلها');
     const P = require('./power');

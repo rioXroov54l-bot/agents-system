@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS st_assets (
 CREATE INDEX IF NOT EXISTS st_assets_project ON st_assets(project_id);
 CREATE TABLE IF NOT EXISTS st_versions (
   id serial PRIMARY KEY, project_id int NOT NULL REFERENCES st_projects(id) ON DELETE CASCADE, n int NOT NULL, plan jsonb NOT NULL, note text, author text DEFAULT 'agent', created_at timestamptz DEFAULT now(), UNIQUE (project_id, n));
+ALTER TABLE st_versions ADD COLUMN IF NOT EXISTS parent int;
 CREATE TABLE IF NOT EXISTS st_outputs (
   id serial PRIMARY KEY, project_id int NOT NULL REFERENCES st_projects(id) ON DELETE CASCADE, version_id int REFERENCES st_versions(id) ON DELETE SET NULL, job_id int, name text NOT NULL,
   kind text DEFAULT 'video', path text NOT NULL, mime text, size bigint DEFAULT 0, w int, h int, duration numeric, meta jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
@@ -18,6 +19,7 @@ CREATE INDEX IF NOT EXISTS st_outputs_project ON st_outputs(project_id);
 CREATE TABLE IF NOT EXISTS jobs (
   id serial PRIMARY KEY, kind text NOT NULL, title text NOT NULL, project_id int, payload jsonb NOT NULL DEFAULT '{}', status text NOT NULL DEFAULT 'queued', progress int DEFAULT 0, stage text,
   result jsonb, error text, attempts int DEFAULT 0, recovered int DEFAULT 0, priority int DEFAULT 0, channel text, dedupe text, heartbeat_at timestamptz, created_at timestamptz DEFAULT now(), started_at timestamptz, finished_at timestamptz);
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS claim text;
 CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status, id);
 CREATE TABLE IF NOT EXISTS ideas (
   id serial PRIMARY KEY, title text NOT NULL, category text, data jsonb NOT NULL DEFAULT '{}', scores jsonb NOT NULL DEFAULT '{}', score numeric DEFAULT 0, confidence int, status text DEFAULT 'new',
@@ -69,6 +71,7 @@ CREATE TABLE IF NOT EXISTS ventures (
 CREATE TABLE IF NOT EXISTS board_works (
   id serial PRIMARY KEY, room_id int REFERENCES board_rooms(id) ON DELETE CASCADE, venture_id int REFERENCES ventures(id) ON DELETE CASCADE, task_id int, who text NOT NULL, title text NOT NULL, detail text, status text NOT NULL DEFAULT 'queued', step text, result text, error text,
   shown boolean DEFAULT false, created_at timestamptz DEFAULT now(), started_at timestamptz, finished_at timestamptz);
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS pilot jsonb;
 CREATE TABLE IF NOT EXISTS board_links (
   id serial PRIMARY KEY, room_id int REFERENCES board_rooms(id) ON DELETE CASCADE, work_id int REFERENCES board_works(id) ON DELETE CASCADE, kind text NOT NULL, ref text NOT NULL, label text, at timestamptz DEFAULT now(), UNIQUE (kind, ref, work_id));
 CREATE TABLE IF NOT EXISTS board_decisions (
@@ -97,6 +100,8 @@ CREATE TABLE IF NOT EXISTS media (
 CREATE INDEX IF NOT EXISTS media_sha ON media(sha); CREATE INDEX IF NOT EXISTS media_at ON media(created_at); CREATE INDEX IF NOT EXISTS media_project ON media(project_id);
 CREATE TABLE IF NOT EXISTS media_sets (id text PRIMARY KEY, title text, source text, conv text, room_id int, project_id int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS media_set_items (set_id text NOT NULL REFERENCES media_sets(id) ON DELETE CASCADE, media_id int NOT NULL REFERENCES media(id) ON DELETE CASCADE, ord int DEFAULT 0, note text, PRIMARY KEY (set_id, media_id));
+CREATE TABLE IF NOT EXISTS media_ideas (id serial PRIMARY KEY, set_id text, media jsonb NOT NULL DEFAULT '[]', ideas jsonb NOT NULL DEFAULT '[]', best int DEFAULT 1, comment text, needs text, conv text, room_id int, round int DEFAULT 1, done jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS media_ideas_set ON media_ideas(set_id);
 CREATE TABLE IF NOT EXISTS uploads (
   id text PRIMARY KEY, name text NOT NULL, mime text, size bigint NOT NULL, chunk int NOT NULL, have jsonb NOT NULL DEFAULT '[]', fp text, path text NOT NULL, set_id text, ord int DEFAULT 0, note text, source text, status text DEFAULT 'open', media_id int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
 CREATE INDEX IF NOT EXISTS uploads_fp ON uploads(fp);

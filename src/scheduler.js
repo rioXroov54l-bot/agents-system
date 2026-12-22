@@ -47,6 +47,7 @@ async function tick() {
 
     // بنك الأفكار والتطوير المستمر (بالخلفية)
     require('./ideas').tick(s).catch(e => { console.error('ideas', e.message); db.log('error', '💡 الأفكار اليومية: ' + e.message.slice(0, 200)); });
+    require('./sparks').tick().catch(e => console.error('sparks', e.message));
     require('./evolution').tick(s).catch(e => console.error('evo', e.message));
 
     require('./automations').schedule().catch(e => console.error('auto sched', e.message));

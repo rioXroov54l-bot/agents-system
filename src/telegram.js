@@ -111,7 +111,7 @@ async function handleUpdate(u) {
     ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
     const keep = setInterval(() => ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {}), 5000);
     try {
-      if (media.file_size > 20e6) throw new Error('طويلة جداً');
+      if (media.file_size > 20e6) throw new Error('طويلة مرة');
       const f = await downloadFile(media.file_id);
       text = await require('./voice').transcribe(f.data, media.mime_type || (m.video_note ? 'video/mp4' : 'audio/ogg'));
     } catch (e) { db.log('voice', '🎙️ فشل فهم الصوت: ' + e.message.slice(0, 120)).catch(() => {}); return ch.tgSend(chatId, '🎙️ ما قدرت أفهم الرسالة الصوتية (' + require('./diag').nice(e).slice(0, 120) + '). اكتبها لي أو جرب مرة ثانية.'); }

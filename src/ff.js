@@ -1,9 +1,15 @@
 // غلاف FFmpeg: تشغيل مع نسبة تقدم وإلغاء، وفحص الملفات، وكشف قدرات النسخة المركبة
 const { spawn, execFile } = require('child_process');
-const os = require('os');
+const os = require('os'), crypto = require('crypto'), path = require('path'), fsp = require('fs/promises');
 const FF = process.env.FFMPEG_PATH || 'ffmpeg', FP = process.env.FFPROBE_PATH || 'ffprobe';
 
 class Cancelled extends Error { constructor() { super('توقفت العملية'); this.cancelled = true; } }
+
+// لو العملية طلعت، كل FFmpeg تابع لها يوقف معها. بدونها يكمل لحاله ويكتب على ملف بدأه عامل ثاني
+const kids = new Map(), TMP = /\.[0-9a-f]{10}\.tmp\.\w+$/;
+process.on('exit', () => { for (const [p, o] of kids) { try { p.kill('SIGKILL'); } catch (_) {} if (TMP.test(o)) try { require('fs').unlinkSync(o); } catch (_) {} } });
+/** يكتب في ملف مؤقت باسم فريد، وينقله لمكانه بعد ما يكتمل. فمستحيل ملف ناقص أو اثنين يكتبون على نفس الملف */
+async function write(out, fn) { const t = `${out}.${crypto.randomBytes(5).toString('hex')}.tmp${path.extname(out)}`; try { const r = await fn(t); await fsp.rename(t, out); return r; } catch (e) { await fsp.unlink(t).catch(() => {}); throw e; } }
 
 // يشغل ffmpeg. onTime(ثواني) للتقدم. signal لإيقافه فوراً. capture=true يرجع stdout كـ Buffer
 function run(args, { onTime, signal, capture = false, stdin } = {}) {
@@ -11,7 +17,7 @@ function run(args, { onTime, signal, capture = false, stdin } = {}) {
     if (signal && signal.aborted) return reject(new Cancelled());
     const p = spawn(FF, ['-hide_banner', '-nostdin', '-y', ...(onTime ? ['-progress', 'pipe:2', '-nostats'] : ['-nostats']), ...args], { stdio: [stdin ? 'pipe' : 'ignore', capture ? 'pipe' : 'ignore', 'pipe'] });
     try { os.setPriority(p.pid, 10); } catch (_) {} // ما نزاحم السكرتير على المعالج
-    let err = ''; const out = [];
+    let err = ''; const out = [], last = String(args[args.length - 1]); kids.set(p, last);
     const kill = () => { try { p.kill('SIGKILL'); } catch (_) {} };
     if (signal) signal.addEventListener('abort', kill, { once: true });
     if (stdin) { p.stdin.on('error', () => {}); p.stdin.end(stdin); }
@@ -20,8 +26,9 @@ function run(args, { onTime, signal, capture = false, stdin } = {}) {
       const s = d.toString(); err += s; if (err.length > 4e5) err = err.slice(-2e5);
       if (onTime) { const m = [...s.matchAll(/out_time_us=(\d+)/g)].pop(); if (m) onTime(Number(m[1]) / 1e6); }
     });
-    p.on('error', e => reject(e.code === 'ENOENT' ? new Error('FFmpeg غير مركب في هذه النسخة') : e));
+    p.on('error', e => { kids.delete(p); reject(e.code === 'ENOENT' ? new Error('FFmpeg مو مركب في هذي النسخة') : e); });
     p.on('close', code => {
+      kids.delete(p); if ((code !== 0 || signal && signal.aborted) && TMP.test(last)) fsp.unlink(last).catch(() => {}); // نص ملف ما له فايدة
       if (signal) signal.removeEventListener('abort', kill);
       if (signal && signal.aborted) return reject(new Cancelled());
       if (code !== 0) {
@@ -59,4 +66,4 @@ async function capabilities() {
   return caps;
 }
 
-module.exports = { run, probe, capabilities, Cancelled, FF };
+module.exports = { write, run, probe, capabilities, Cancelled, FF };

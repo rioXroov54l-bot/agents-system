@@ -2,7 +2,7 @@
 const path = require('path'), L = require('./library'), Up = require('./uploads'), Chat = require('./chat'), D = require('./diag'), db = require('./db'), bus = require('./bus');
 module.exports = function mount(app) {
   const act = fn => async (q, res) => { try { const r = await fn(q, res); if (!res.headersSent) res.json(r === undefined ? { ok: true } : r); } catch (e) { console.error(q.method, q.path, e.message); if (D.TECH.test(e.message)) D.note({ area: 'api', code: 'request', err: e, detail: q.path }); if (!res.headersSent) res.status(400).json({ error: D.nice(e) }); } };
-  app.get('/api/live', (q, res) => bus.sse(q, res)); Up.mount(app, act);
+  app.get('/api/live', (q, res) => bus.sse(q, res)); app.post('/api/live/see', (q, res) => { bus.see(q.query.c, q.query.v === '1'); res.status(204).end(); }); Up.mount(app, act);
   // ---------- المكتبة ----------
   app.get('/api/lib', act(async q => { const { section, before, q: text, project, set, ids, outs } = q.query; if (outs) return { items: await L.byOutputs(String(outs).split(',').map(Number).filter(Boolean)) }; if (String(text || '').trim()) { const r = await L.search(String(text), { limit: 60 }); return { items: r.items, search: true }; } const items = await L.list({ section: String(section || 'all'), before, project, set: set ? String(set) : undefined, ids: ids ? String(ids).split(',').map(Number).filter(Boolean) : undefined }); return { items }; }));
   app.get('/api/lib/counts', act(async () => ({ names: L.SEC_AR, counts: await L.counts(), sources: L.SRC_AR })));
@@ -24,7 +24,12 @@ module.exports = function mount(app) {
   app.get('/api/chat', act(async () => ({ convs: await Chat.convs(), status: Chat.STATUS })));
   app.post('/api/chat/msg/:id/:act', act(async q => Chat.act(q.params.id, q.params.act)));
   app.get('/api/chat/:conv', act(async q => ({ msgs: await Chat.list(q.params.conv, { before: q.query.before, limit: Number(q.query.limit) || 50 }), work: await require('./worknow').active({ conv: q.params.conv }) })));
-  app.post('/api/chat/:conv', act(async q => Chat.post({ ...q.body, conv: q.params.conv, channel: 'dashboard', extra: q.body.about && Number(q.body.about.id) ? { about: { id: Number(q.body.about.id), ...(Number.isFinite(q.body.about.at) ? { at: q.body.about.at } : {}) } } : {} })));
+  app.post('/api/chat/:conv', act(async q => Chat.post({ ...q.body, conv: q.params.conv, channel: 'dashboard', extra: q.body.do && Number(q.body.do.sparks) && SP.ACTS[q.body.do.act] ? { do: { sparks: Number(q.body.do.sparks), act: q.body.do.act, n: Number(q.body.do.n) || undefined } } : q.body.about && Number(q.body.about.id) ? { about: { id: Number(q.body.about.id), ...(Number.isFinite(q.body.about.at) ? { at: q.body.about.at } : {}) } } : {} })));
+  // ---------- تفويض الفريق وأفكاره ----------
+  const PI = require('./pilot'), SP = require('./sparks');
+  app.post('/api/pilot', act(async q => { const b = q.body, w = await PI.start({ goal: String(b.goal || 'أبي أفضل إعلان ممكن من هذي المواد، تصرفوا من نفسكم'), media: (b.media || []).map(Number), set: b.set, conv: b.conv && /^(main|dm:[a-z]+)$/.test(b.conv) ? b.conv : b.room ? null : 'main', room: Number(b.room) || null, want: b.want || {} }); if (w.conv) await Chat.save({ role: 'agent', conv: w.conv, uid: 'pilot-' + w.id, text: PI.hello(w), meta: { by: 'cmo', pilot: w.id } }); return { id: w.id, view: PI.view(w) }; }));
+  app.get('/api/pilot/:id', act(async q => { const w = await PI.row(q.params.id); if (!w) throw new Error('الشغل غير موجود'); return PI.view(w); })); app.post('/api/pilot/:id/approve', act(async q => PI.approve(q.params.id))); app.post('/api/pilot/:id/board', act(async q => PI.board(q.params.id)));
+  app.get('/api/sparks/:id', act(async q => { const r = await SP.row(q.params.id); if (!r) throw new Error('الأفكار غير موجودة'); return SP.view(r); }));
   // ---------- الشغل الجاري ----------
   app.get('/api/now', act(async q => require('./worknow').active({ recent: !q.query.conv, conv: q.query.conv || undefined, room: Number(q.query.room) || undefined }))); app.post('/api/now/:ref', act(async q => require('./worknow').change(q.params.ref, { action: String(q.body.action || 'edit'), instruction: q.body.instruction })));
 };
