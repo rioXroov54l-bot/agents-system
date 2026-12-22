@@ -84,13 +84,13 @@ async function handleUpdate(u) {
   if (/^(وقف|أوقف|اوقف) (كل شي|كل شيء|النظام|الكل)$/.test(text)) { const r = await require('./control').haltAll(); return ch.tgSend(chatId, `🛑 وقفت كل شي (${r.runs} وكيل، ${r.jobs} عمل). للرجوع اكتب «شغّل النظام».`); }
   if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return ch.tgSend(chatId, `▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
   { const p = await quick.people(text) || await require('./remote').command(text, t => ch.tgSend(chatId, t)); if (p) return ch.tgSend(chatId, p); }
-  // مقاطع فيديو ← مشروع مونتاج
-  const vf = m.video || m.animation || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null);
-  if (vf) {
-    if (vf.file_size > 20e6) return ch.tgSend(chatId, `🎬 المقطع ${Math.round(vf.file_size / 1e6)}MB وتيليجرام يسمح للبوت ينزل 20MB بس. ارفعه من اللوحة ← استوديو المونتاج (بدون حد).`);
-    ch.tg('sendChatAction', { chat_id: chatId, action: 'upload_video' }).catch(() => {});
-    try { const f = await downloadFile(vf.file_id); return await require('./studio').ingest('telegram', { buf: Buffer.from(f.data, 'base64'), name: vf.file_name || f.path.split('/').pop(), mime: vf.mime_type || 'video/mp4', text }, { say: t => ch.tgSend(chatId, t), run: t => runOwnerTg(chatId, t, []) }); } catch (e) { return ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e)); }
-  }
+  // أي ملف (صورة، مقطع، صوت، مستند) ← المكتبة الموحدة، والرسائل المتتالية تتجمع
+  { const f0 = (m.photo && m.photo.length && { ...m.photo[m.photo.length - 1], file_name: `صورة تيليجرام ${m.message_id}.jpg`, mime_type: 'image/jpeg' }) || m.video || m.animation || m.document || (m.audio && { ...m.audio, file_name: m.audio.file_name || `${m.audio.title || 'صوت'}.mp3` }) || null;
+    if (f0) {
+      if (f0.file_size > 20e6) { const u = await require('./remote').url().catch(() => null); return ch.tgSend(chatId, `الملف ${Math.round(f0.file_size / 1e6)}MB، وتيليجرام ما يخلي البوت ينزل أكثر من 20MB. ارفعه من سكرتيري بجودته الأصلية وبدون حد${u ? `:\n${u}/#chat` : ' (صفحة «كلّم سكرتيرك» ← زر +)'}`); }
+      ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
+      try { const f = await downloadFile(f0.file_id); return await require('./intake').take('telegram', { files: [{ b64: f.data, name: f0.file_name || f.path.split('/').pop(), mime: f0.mime_type || '' }], text }, t => ch.tgSend(chatId, t)); } catch (e) { await require('./diag').note({ area: 'intake', code: 'telegram', err: e }); return ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e)); }
+    } }
   // المالك: أوامر سريعة
   const qcmd = M.matchQuick(text);
   if (qcmd === 'menu') return sendMenu(chatId);
@@ -106,8 +106,8 @@ async function handleUpdate(u) {
   const payReply = await require('./pay').handleOwnerText(text).catch(e => '⚠️ ' + require('./diag').nice(e));
   if (payReply) return ch.tgSend(chatId, payReply);
 
-  if ((m.voice || m.audio || m.video_note) && !text) {
-    const media = m.voice || m.audio || m.video_note;
+  if ((m.voice || m.video_note) && !text) {
+    const media = m.voice || m.video_note;
     ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
     const keep = setInterval(() => ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {}), 5000);
     try {
@@ -125,55 +125,8 @@ async function handleUpdate(u) {
     if (pr) return ch.tgSend(chatId, pr);
   }
 
-  // مرفقات: صور وPDF (يقرأها مباشرة) وأي ملف ثاني (Excel/Word/CSV...) للتحليل
-  const attachments = [];
-  try {
-    if (m.photo && m.photo.length) {
-      const f = await downloadFile(m.photo[m.photo.length - 1].file_id);
-      attachments.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f.data } });
-    } else if (m.document) {
-      const mime = m.document.mime_type || '';
-      if (mime === 'application/pdf' || /^image\/(jpeg|png|webp|gif)$/.test(mime)) {
-        if (m.document.file_size > 18e6) return ch.tgSend(chatId, 'الملف كبير جداً (الحد 18MB)');
-        const f = await downloadFile(m.document.file_id);
-        attachments.push(mime === 'application/pdf'
-          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } }
-          : { type: 'image', source: { type: 'base64', media_type: mime, data: f.data } });
-      } else {
-        // Excel / Word / PowerPoint / CSV / نص... ← نرفعه لحاوية التحليل
-        if (m.document.file_size > 19e6) return ch.tgSend(chatId, 'الملف كبير جداً (الحد 19MB)');
-        ch.tg('sendChatAction', { chat_id: chatId, action: 'upload_document' }).catch(() => {});
-        const f = await downloadFile(m.document.file_id);
-        const name = m.document.file_name || 'file';
-        const fid = await require('./power').ownerUpload(Buffer.from(f.data, 'base64'), name, mime);
-        text = `${text || 'حلل هذا الملف وعطني أهم ما فيه'}\n\n[ملف مرفق من المالك: ${name} — file_id: ${fid}] (فوّض لوكيل الملفات والتحليل builder مع file_ids)`;
-      }
-    }
-  } catch (e) { return ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e)); }
-
-  if (!text && !attachments.length) return;
-  // الصور: نجمع الألبوم (والطلب اللي بعده) في طلب واحد
-  const MD = require('./media');
-  const img = attachments.find(a => a.type === 'image');
-  if (MD.collect('tg:' + chatId, { image: img || null, text: img ? text : (attachments.length ? '' : text) }, (imgs, txt) =>
-    MD.prepareImages(imgs, txt).then(p => runOwnerTg(chatId, p.text, p.attachments)).catch(e => ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e))))) {
-    ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
-    return;
-  }
-  return runOwnerTg(chatId, text, attachments);
-}
-
-async function runOwnerTg(chatId, text, attachments) {
-  // تشغيل المدير مع مؤشر "يكتب"
-  const typing = setInterval(() => ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {}), 4500);
-  ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
-  try {
-    const reply = await require('./health').runOrQueue({ channel: 'telegram', text, attachments }, () => A().runManager(text, { attachments, channel: 'telegram', progress: (p) => ch.tgSend(chatId, p) }));
-    await ch.tgSend(chatId, reply);
-  } catch (e) {
-    console.error('manager', e);
-    await ch.tgSend(chatId, require('./llm').friendlyError(e));
-  } finally { clearInterval(typing); }
+  if (!text) return;
+  return require('./intake').take('telegram', { text, uid: `${chatId}-${m.message_id}` });
 }
 
 async function handleCallback(cq) {

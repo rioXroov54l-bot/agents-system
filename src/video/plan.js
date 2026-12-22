@@ -111,4 +111,17 @@ function cutdown(plan, seconds, assets) {
   p.texts = p.texts.map(x => ({ ...x, start: map(x.start), end: Math.min(seconds, Math.max(map(x.start) + 1.2, map(x.end))) })).filter((x, i, a) => i === 0 || x.start >= a[i - 1].end - .1 || x.pos !== a[i - 1].pos);
   return normalize({ ...p, music: p.music || null, vignette: p.vignette }, assets).plan;
 }
-module.exports = { FORMATS, QUALITY, LOOKS, TRANS, TRANS_AR, RAMPS, STYLES, normalize, autoPlan, cutdown, avgSpeed, rankShots };
+/** يضبط المدة المطلوبة بالضبط: يوزع الفرق على اللقطات حسب المتاح من مصدرها، ولو ما كفى يبطئها شوي أو يضيف لقطات قوية ما انستخدمت */
+function fit(plan, seconds, assets) {
+  if (!seconds || Math.abs(plan.duration - seconds) <= .12) return plan; const by = new Map(assets.map(a => [Number(a.id), a])), p = JSON.parse(JSON.stringify(plan)); if (p.outro && seconds < 9) p.outro.dur = Math.min(p.outro.dur, Math.max(1.1, seconds * .2));
+  const outro = p.outro ? p.outro.dur : 0, want = Math.max(.6, seconds - outro), sum = () => p.clips.reduce((s, c) => s + c.dur, 0), was = plan.duration - (plan.outro ? plan.outro.dur : 0);
+  if (sum() > want) { if (want / p.clips.length < .75 && p.clips.length > 3) return fit0(cutdown(plan, seconds, assets), seconds, assets); const k = want / sum(); p.clips.forEach(c => { c.dur *= k; }); }
+  else {
+    const max = c => { const a = by.get(c.asset); return a.kind === 'image' ? 7 : (Number(a.duration) - .08) / avgSpeed(c) - (c.transition ? c.transition.dur : 0) + (c.freeze || 0); }, grow = () => { for (let i = 0; i < 6 && want - sum() > .02; i++) { const l = p.clips.map(c => [c, Math.max(0, max(c) - c.dur)]).filter(x => x[1] > .02); if (!l.length) return; const gap = want - sum(), base = l.reduce((s, x) => s + x[0].dur, 0); for (const [c, r] of l) c.dur += Math.min(r, gap * c.dur / base); } };
+    grow(); if (want - sum() > .05) { const used = new Set(p.clips.map(c => c.asset + ':' + Math.round(c.in))), extra = rankShots(assets.filter(a => /^(video|image)$/.test(a.kind))).filter(s => !used.has(s.asset + ':' + Math.round(s.start)) && !p.clips.some(c => c.asset === s.asset && c.in < s.end - .3 && c.in + c.dur > s.start + .3)); while (want - sum() > .05 && extra.length && p.clips.length < 80) { const s = extra.shift(), d = Math.min(want - sum(), Math.max(1.2, Math.min(3, s.len))); p.clips.splice(Math.max(1, p.clips.length - 1), 0, { asset: s.asset, in: s.start, dur: d, speed: 1, focus: s.focus, zoom: s.kind === 'image' ? 'in' : null, volume: 0, transition: null, note: 'لقطة إضافية للمدة' }); } }
+    if (want - sum() > .05) { for (const c of p.clips) if (by.get(c.asset).kind === 'video' && !c.ramp && !c.volume) c.speed = Math.max(.6, c.speed * Math.max(.6, sum() / want)); grow(); }
+  }
+  const k = want / Math.max(.1, was); p.texts.forEach(t => { const end = t.start >= was - .05; if (end) { const d = t.end - t.start; t.start = want + (t.start - was); t.end = Math.min(seconds, t.start + d); } else { t.start *= k; t.end = Math.min(want + (t.end > was ? outro : 0), Math.max(t.start + 1, t.end * k)); } }); return normalize(p, assets).plan;
+}
+const fit0 = (plan, seconds, assets) => { const d = seconds - plan.duration; if (Math.abs(d) <= .12) return plan; const p = JSON.parse(JSON.stringify(plan)), body = p.clips.reduce((s, c) => s + c.dur, 0), k = (body + d) / body; p.clips.forEach(c => { c.dur *= k; }); return normalize(p, assets).plan; };
+module.exports = { fit, FORMATS, QUALITY, LOOKS, TRANS, TRANS_AR, RAMPS, STYLES, normalize, autoPlan, cutdown, avgSpeed, rankShots };

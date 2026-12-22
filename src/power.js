@@ -41,7 +41,7 @@ async function uploadToAnthropic(buf, name, mime) {
 // ---------- تخزين الملفات وروابطها ----------
 async function saveFile({ name, mime, buf }) {
   const token = crypto.randomBytes(12).toString('hex');
-  await db.q('INSERT INTO files (token, name, mime, size, data) VALUES ($1,$2,$3,$4,$5)', [token, name, mime, buf.length, buf]);
+  const row = await db.one('INSERT INTO files (token, name, mime, size, data) VALUES ($1,$2,$3,$4,$5) RETURNING id', [token, name, mime, buf.length, buf]); { const c = require('./als').get('chat'); if (c && c.refs) c.refs.push(['file', row.id]); }
   return { token, url: `${C.PUBLIC_URL}/f/${token}`, name, mime, size: buf.length };
 }
 async function getFile(token) {

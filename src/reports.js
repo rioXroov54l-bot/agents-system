@@ -95,6 +95,7 @@ async function publish({ kind = 'report', title, content, to, subject, signature
   const s = await db.getSettings();
   const meta = { to, subject, signature: signature || (kind === 'letter' ? ((s.profile || {}).signature || (s.profile || {}).name || '') : ''), author: (s.profile || {}).name || '' };
   const r = await db.insert('reports', { token, kind: KINDS[kind] ? kind : 'other', title, body: content, meta: JSON.stringify(meta) }, ['token', 'kind', 'title', 'body', 'meta']);
+  { const c = require('./als').get('chat'); if (c && c.refs) c.refs.push(['report', r.id]); }
   await db.log('report', `${KINDS[kind] || '📄'} «${title}» #${r.id}`);
   if (require('./als').get('room')) await require('./board/work').link('report', token, title).catch(() => {});
   const url = `${C.PUBLIC_URL}/r/${token}`;

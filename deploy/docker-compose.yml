@@ -104,11 +104,13 @@ services:
       EVOLUTION_URL: http://evolution:8080
       WHISPER_URL: http://whisper:9000
       BROWSER_WS: ws://browser:3000/
+      VOICE_URL: http://voice:9100
+      EARS_URL: http://ears:9101
       DATA_DIR: /data
       TZ: Asia/Riyadh
     mem_limit: 5g
     volumes: [agents_data:/data]
-    networks: [default, browsernet]
+    networks: [default, browsernet, voicenet]
     depends_on:
       postgres: { condition: service_healthy }
 

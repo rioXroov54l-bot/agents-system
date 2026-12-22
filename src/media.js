@@ -19,6 +19,7 @@ const short = t => 'm_' + t.slice(0, 10);
 async function resolve(refs) {
   const out = [];
   for (const r of refs || []) {
+    const lib = /^(?:lib_|#)?(\d{1,9})$/.exec(String(r).trim()); if (lib) { const L = require('./library'), m = await L.get(lib[1]).catch(() => null); if (m && m.path) out.push({ id: null, media: m.id, token: null, name: m.name, mime: m.mime, size: Number(m.size), data: await require('fs/promises').readFile(await L.fileOf(m)), anthropic_id: null }); continue; } // رقم من المكتبة
     const t = String(r).replace(/^m_/, '');
     const f = await db.one("SELECT id, token, name, mime, size, data, anthropic_id FROM files WHERE token LIKE $1 || '%' AND source IN ('owner_media','owner') ORDER BY id DESC LIMIT 1", [t]);
     if (f) { if (typeof f.data === 'string') f.data = f.data.startsWith('\\x') ? Buffer.from(f.data.slice(2), 'hex') : Buffer.from(f.data, 'binary'); out.push(f); }
@@ -113,7 +114,7 @@ async function prepareImages(images, text) {
 // ---------- الأدوات ----------
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
-const refsSchema = { type: 'array', items: { type: 'string' }, description: 'مراجع الصور/الملفات (m_...) — أو اتركها فاضية وحدد count لآخر الصور' };
+const refsSchema = { type: 'array', items: { type: 'string' }, description: 'مراجع الصور/الملفات: أرقام المكتبة (lib_12) أو m_... — أو اتركها فاضية وحدد count لآخر الصور' };
 async function pick(refs, count) {
   if (refs && refs.length) return resolve(refs);
   const rows = await recent({ count: count || 1 });
@@ -149,7 +150,7 @@ T.convert_files = { name: 'convert_files', description: 'يحوّل صور/مل�
     const fileIds = [];
     for (const f of files) {
       let id = f.anthropic_id;
-      if (!id) { id = await P.uploadToAnthropic(f.data, f.name, f.mime); await db.q('UPDATE files SET anthropic_id=$2 WHERE id=$1', [f.id, id]); }
+      if (!id) { id = await P.uploadToAnthropic(f.data, f.name, f.mime); if (f.id) await db.q('UPDATE files SET anthropic_id=$2 WHERE id=$1', [f.id, id]); }
       fileIds.push(id);
     }
     const images = files.filter(f => f.data && /^image\/(jpeg|png|webp|gif)$/.test(f.mime) && f.data.length < 4.5e6).slice(0, 6)

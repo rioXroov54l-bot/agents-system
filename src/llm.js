@@ -169,7 +169,7 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
 
   const ctl = ctx.runId ? require('./control') : null; // إيقاف فوري وتوجيه أثناء التنفيذ
   for (let i = 0; i < maxSteps; i++) {
-    if (ctl) { ctl.check(ctx.runId); const note = i ? ctl.takeNote(ctx.runId) : null; if (note) { const last = messages[messages.length - 1]; if (last.role === 'user' && Array.isArray(last.content)) last.content.push({ type: 'text', text: 'توجيه جديد من المالك الآن: ' + note }); } }
+    if (ctl) { await ctl.gate(ctx.runId); const note = i ? ctl.takeNote(ctx.runId) : null; if (note) { const last = messages[messages.length - 1], t = 'رسالة من المالك وصلت وأنت تشتغل: «' + note + '»\nلو تعدل على الشغل الحالي طبقها عليه نفسه (لا تبدأ مشروع جديد). ولو طلب ثاني مستقل، خلص الاثنين وجاوب عليهم بردك النهائي.'; if (last.role === 'user' && Array.isArray(last.content)) last.content.push({ type: 'text', text: t }); else if (last.role === 'user') last.content += '\n\n' + t; else messages.push({ role: 'user', content: t }); } }
     const data = await call();
     if (data.container && data.container.id) containerId = data.container.id;
     files.push(...filesOf(data.content));
@@ -196,6 +196,7 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
       let text = textOf(data.content);
       // قال إنه نفّذ وهو ما استخدم ولا أداة: يا ينفذ فعلاً يا يقولها بصراحة
       if (!nudged && !steps.length && clientTools.length && CLAIM.test(text)) { nudged = true; messages.push({ role: 'user', content: 'قلت إنك نفذت، بس ما استخدمت أي أداة فما صار شي فعلياً. لو الطلب يحتاج تنفيذ استخدم الأداة المناسبة الحين. ولو ما يحتاج أو ما عندك أداة له، اكتب ردك بدون ما تقول إنه تنفذ.' }); continue; }
+      { const note = ctl && i < maxSteps - 1 ? ctl.takeNote(ctx.runId) : null; if (note) { messages.push({ role: 'user', content: 'رسالة من المالك وصلت وأنت تشتغل: «' + note + '»\nلو تعدل على الشغل الحالي طبقها عليه نفسه (لا تبدأ مشروع جديد). ولو طلب ثاني مستقل، خلص الاثنين وجاوب عليهم بردك النهائي.' }); continue; } } // وصلت قبل ما يسلّم رده
       if (!String(text || '').trim()) { // أحياناً ينهي بدون نص: نطلب الرد النهائي صراحة
         messages.push({ role: 'user', content: 'اكتب الحين ردك النهائي للمالك (وش انعمل وش الخطوة الجاية) بدون أدوات.' });
         const fin = await call({ toolChoice: { type: 'none' } }).catch(() => null);
@@ -220,7 +221,7 @@ async function runAgent({ system, input, history = [], tools = [], model = C.MOD
       const str = blocks ? String(out.__text || '') : typeof out === 'string' ? out : JSON.stringify(out, null, 0);
       const shown = tool && tool.redact ? tool.redact(b.input || {}) : b.input; // ما نحفظ الأرقام الحساسة في السجل
       steps.push({ tool: b.name, input: shown, ok: !isError, result: str.slice(0, 300) });
-      if (ctl) ctl.step(ctx.runId, b.name, !isError);
+      if (ctl) ctl.step(ctx.runId, b.name, !isError, str);
       if (onStep) { try { await onStep(b.name, shown, isError); } catch (_) {} }
       results.push({ type: 'tool_result', tool_use_id: b.id, content: blocks || str.slice(0, 20000), is_error: isError });
     }

@@ -24,13 +24,14 @@ require('./design'); // استوديو التصميم
 require('./sites'); // مصنع المواقع
 require('./ideas'); // بنك الأفكار
 require('./evolution'); // التطوير المستمر
+require('./files-tools'); require('./worknow'); // المكتبة الموحدة والشغل الجاري
 for (const m of ['providers', 'automations', 'skills', 'insights', 'career', 'meetings', 'decisions', 'search', 'images', 'mock3d', 'studio-plus', 'board/index']) require('./' + m); // 3.1
 const control = require('./control'); // الإيقاف والتوجيه اللحظي
 const personal = require('./personal');
 
 const WEB_SEARCH = { spec: { type: 'web_search_20250305', name: 'web_search', max_uses: 10, user_location: { type: 'approximate', country: 'SA', city: 'Riyadh', timezone: 'Asia/Riyadh' } } };
 const pick = (...names) => names.map(n => { if (!T[n]) throw new Error('tool ' + n); return T[n]; });
-const SHARED = ['remember', 'recall', 'notify_owner', 'request_approval', 'find_contacts', 'create_task', 'save_note', 'search_notes', 'set_reminder', 'request_meeting'];
+const SHARED = ['remember', 'recall', 'notify_owner', 'request_approval', 'find_contacts', 'create_task', 'save_note', 'search_notes', 'set_reminder', 'request_meeting', 'files_find', 'files_look', 'files_show'];
 
 const AGENTS = {
   secretary: {
@@ -170,23 +171,24 @@ const AGENTS = {
   video: {
     name: 'المخرج والمونتير', icon: '🎬', web: false, steps: 24,
     role: `أنت مخرج ومونتير إعلانات محترف عندك استوديو حقيقي (FFmpeg). تحوّل مقاطع المالك لفيديو جاهز للنشر.
-- المقاطع تنرفع من اللوحة أو تيليجرام/واتساب وتتجمع في مشروع له رقم. لو ما ذُكر الرقم خذ آخر مشروع من studio_projects.
+- المقاطع اللي أرسلها المالك من أي مكان محفوظة في المكتبة. لو المهمة فيها رقم مجموعة أو أرقام ملفات: studio_from_files (يفتح المشروع بدون رفع) ثم studio_make. لو ما ذُكرت: files_recent أو files_find. لو فيه مشروع بنفس المقاطع كمّل عليه من studio_projects.
+- كلامه يعدل على مونتاج جاري أو توه خلص ← work_change أو studio_edit على نفس المشروع. رجوع لنسخة قديمة ← project_restore.
 - «سوّ إعلان/مونتاج» ← studio_make مباشرة (اختر الستايل والمدة والمقاس من كلامه؛ الافتراضي 20 ثانية 9:16). «فاجئني» ← بدون style. لو يبي خيارات أول ← studio_directions.
 - أي تعديل على فيديو موجود ← studio_edit بكلام المالك كامل. نسخ ومقاسات ومدد وترجمة ← studio_export. «طلع لي لقطات كذا» ← studio_search.
 - «وش رأيك فيه» ← studio_critique ثم اعرض أهم تعديل. «وش أصور» قبل التصوير ← studio_shotlist.
 - لو ذكر اسم المنتج أو الفكرة أو العلامة احفظها بـ studio_update قبل التنفيذ. لا تخترع أسعار أو عروض.
 - الرندر ياخذ دقائق ويوصل المالك تلقائياً: قل إنه بدأ، ولا تقل جاهز. الموسيقى المولّدة أصلية وبدون حقوق، ولو يبي أغنية معينة لازم يرفعها وتكون مرخصة له.`,
-    tools: ['studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'studio_critique', 'studio_shotlist', 'brand_list', 'brand_get', 'save_note']
+    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'studio_from_files', 'project_restore', 'works_now', 'work_change', 'studio_projects', 'studio_project', 'studio_update', 'studio_directions', 'studio_make', 'studio_edit', 'studio_export', 'studio_search', 'studio_jobs', 'studio_critique', 'studio_shotlist', 'brand_list', 'brand_get', 'save_note']
   },
   design: {
     name: 'المدير الفني والمصمم', icon: '🎨', web: true, steps: 24,
     role: `أنت مدير فني ومصمم هويات وإعلانات عندك استوديو تصميم حقيقي بطبقات قابلة للتعديل ونص عربي صحيح.
-- طلب تصميم ← design_create (4 اتجاهات افتراضياً) مع كل المعلومات اللي ذكرها. صوره: image_refs من m_... في رسالته أو use_recent.
+- طلب تصميم ← design_create (4 اتجاهات افتراضياً) مع كل المعلومات اللي ذكرها. صوره: image_refs بأرقام المكتبة (lib_12) أو m_...، ولو ما ذُكرت دور بـ files_recent وfiles_find وشوفها بـ files_look.
 - تعديل ← design_edit. مقاسات وصيغ وطباعة ← design_export (الطباعة: pdf وscale 2). رأي فني ← design_critique ثم نفّذ أهم ملاحظة.
 - «حطه على كوب/علبة/كيس/جوال» ← design_mockup3d. إزالة خلفية سادة ← design_cutout. صورة مولدة ← design_image (يحتاج مزود فعّله المالك، ويكلفه، فلا تستخدمه إلا إذا طلب).
 - لو التصميم لعلامة: brand_get أول، ولو معلوماتها جديدة وذكرها المالك احفظها brand_save. لا تخلط بين العلامات أبداً.
 - ممنوع اختراع أسعار أو أرقام تواصل. ممنوع تقليد شعار أو تصميم معروف.`,
-    tools: ['design_create', 'design_projects', 'design_edit', 'design_export', 'design_critique', 'design_mockup3d', 'design_cutout', 'design_image', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
+    tools: ['files_find', 'files_recent', 'files_look', 'files_show', 'project_restore', 'works_now', 'work_change', 'design_create', 'design_projects', 'design_edit', 'design_export', 'design_critique', 'design_mockup3d', 'design_cutout', 'design_image', 'brand_list', 'brand_get', 'brand_save', 'my_recent_images', 'save_note']
   },
   marketing: {
     name: 'مدير التسويق', icon: '📣', web: true, steps: 36,
@@ -329,13 +331,13 @@ const DELEGATE = {
 اكتب المهمة بالتفصيل مع كل المعطيات (أسماء، أرقام، أرقام العملاء، مواعيد) لأن الوكيل لا يرى المحادثة. تقدر تفوّض لأكثر من وكيل بالتتابع.`,
   input_schema: { type: 'object', properties: { agent: { type: 'string', enum: Object.keys(AGENTS) }, task: { type: 'string' }, file_ids: { type: 'array', items: { type: 'string' }, description: 'معرفات ملفات المالك المرفقة (file_...) لوكيل الملفات والتحليل' } }, required: ['agent', 'task'] },
   handler: async ({ agent, task, file_ids }, ctx) => {
-    if (ctx.progress) await ctx.progress(`${AGENTS[agent].icon} ${AGENTS[agent].name} يشتغل...`);
+    { const c = require('./als').get('chat'), PS = require('./board/personas'), f = (await PS.staff()).find(x => x.agent === agent), b = f && await PS.get(f.boss); if (c) require('./chat').routed(c, b ? `${b.name} ← ${f.title}` : AGENTS[agent].name); } if (ctx.progress) await ctx.progress(`${AGENTS[agent].icon} ${AGENTS[agent].name} يشتغل...`);
     return runSpecialist(agent, task, { byOwner: !!ctx.byOwner, channel: ctx.channel, fileIds: file_ids || [] });
   }
 };
 
 async function ownerHistory(limit = 12) {
-  const rows = (await db.many('SELECT role, text FROM owner_chat ORDER BY id DESC LIMIT $1', [limit])).reverse();
+  const rows = (await db.many("SELECT role, text FROM owner_chat WHERE coalesce(conv,'main')='main' ORDER BY id DESC LIMIT $1", [limit])).reverse();
   const msgs = [];
   for (const r of rows) {
     const role = r.role === 'owner' ? 'user' : 'assistant';
@@ -355,7 +357,7 @@ async function runManager(text, opts = {}) {
   await prev.catch(() => {});
   try { return await runManagerInner(text, opts); } finally { release(); }
 }
-async function runManagerInner(text, { attachments = [], channel = 'dashboard', progress, isolated = false } = {}) {
+async function runManagerInner(text, { attachments = [], channel = 'dashboard', progress, isolated = false, chat = null, note = '' } = {}) {
   const BUSINESS = ['find_customers', 'save_customer', 'customer_profile', 'log_interaction', 'list_products', 'save_product', 'list_deals', 'save_deal', 'create_quote', 'send_quote', 'list_quotes', 'update_quote_status', 'create_invoice', 'send_invoice', 'record_payment', 'list_invoices', 'finance_summary', 'save_content', 'list_content', 'business_overview'];
   const allTools = Object.values(T).filter(t => !BUSINESS.includes(t.name) && !/^(web|phone|studio|design|site|idea|evo|career)_/.test(t.name)); // المتصفح والجوال لوكلائهم فقط
   const tools = [DELEGATE, ...allTools, WEB_SEARCH];
@@ -379,7 +381,7 @@ async function runManagerInner(text, { attachments = [], channel = 'dashboard', 
 • **ملفات حقيقية وتحليل وكود**: Excel بمعادلات ورسوم، PowerPoint، Word، PDF، تحليل ملف أرسله المالك، حسابات معقدة، رسوم بيانية ← فوّض لـ builder (وكيل الملفات والتحليل). إذا فيه ملف مرفق من المالك مرر file_ids.
 • **خدمات خارجية متصلة (MCP)**: ${mcp.length ? 'متصل الآن: ' + mcp.map(m => m.label || m.name).join('، ') + ' — استخدم أدواتها مباشرة لتنفيذ طلبات المالك فيها (مثلاً GitHub: مستودعات/ملفات/Issues، Zapier: آلاف التطبيقات). أي تغيير مهم أو حذف في خدمة خارجية اشرح للمالك وش بتسوي قبل ما تنفذه.' : 'ما فيه خدمات متصلة حالياً؛ لو طلب المالك شي في تطبيق خارجي (GitHub، Notion، Trello...) قل له يربطه من لوحة التحكم ← الإعدادات ← الخدمات المتصلة.'}
 • **المونتاج** (إعلان من مقاطعه، تعديل فيديو، ترجمة، مقاسات) ← فوّض video. **التصميم** (منشور، ستوري، بنر، هوية، كرت، تعديل تصميم) ← فوّض design ومعه مراجع الصور m_... والعلامة. **التسويق والترندات والمحتوى والحملات** ← marketing. **أفكار ومشاريع** ← ideas. **موقع/منيو رقمي/أداة ويب** ← dev. **تطوير السكرتير نفسه وتحديثاته** ← evolution. الشغل الكبير (حملة كاملة مثلاً) وزعه على أكثر من وكيل واجمع النتيجة. ملفات العلامات: brand_list/brand_get/brand_save.
-• **الأتمتة** «إذا صار كذا سوّ كذا» أو سلسلة خطوات ← automation_create (تُحفظ غير مفعّلة، اشرحها ثم automation_enable لو طلب). • **البحث في كل بياناته** ← search_everything. «وش فاتني» ← whats_new. • **قرار محتار فيه** ← decision_create. • **اجتماع** ← meeting_*. • **العملاء والصفقات وعروض الأسعار** ← business. • **الوظائف والسيرة** ← career.${await require('./skills').context()}
+• **المكتبة الموحدة**: أي ملف أرسله المالك من أي مكان (المحادثة، المجلس، واتساب، تيليجرام) محفوظ برقم. دور بـ files_find وشوف المحتوى بـ files_look واعرضه بـ files_show. لا تطلب منه يعيد الإرسال. لما تفوّض وكيل اكتب له أرقام الملفات أو رقم المجموعة.\n• **تعديل شغل جاري** («غير المدة إلى 20 ثانية وخل البداية أقوى»، «وقفه شوي»، «كمّل»، «ألغه»): work_change على نفس الشغل. لا تبدأ واحد جديد.\n• **الأتمتة** «إذا صار كذا سوّ كذا» أو سلسلة خطوات ← automation_create (تُحفظ غير مفعّلة، اشرحها ثم automation_enable لو طلب). • **البحث في كل بياناته** ← search_everything. «وش فاتني» ← whats_new. • **قرار محتار فيه** ← decision_create. • **اجتماع** ← meeting_*. • **العملاء والصفقات وعروض الأسعار** ← business. • **الوظائف والسيرة** ← career.${await require('./skills').context()}
 • **مجلسي الخاص**: «اجمعوا الفريق / أبي اجتماع معكم» ← board_start. «اجتمعوا الليلة/بكرة وبلغوني بالنتيجة» ← board_schedule. «وش اتفقنا عليه / ليش رفضنا / المهام اللي ما تنفذت من الاجتماع» ← board_list ثم board_get. (اجتماع مع شخص حقيقي = موعد عادي بالتقويم.)
 • **مستندات احترافية** publish_document: أي تقرير/دراسة/مقارنة/خطاب/سيرة ذاتية/دليل ← رابط أنيق يحفظ PDF. الطلبات الكبيرة فوّضها لوكيل البحث والتقارير.
 • **التحكم بجوال المالك نفسه** (آيفونه عبر الماك): أي مهمة تحتاج **تطبيق جوال** ما له موقع أو أداة عندك — طلب من تطبيق، معلومة داخل تطبيق، رسالة من رقمه الشخصي لما يقول «من رقمي/جوالي» ← فوّض لـ phone (وكيل الجوال). المواقع تبقى لوكيل المواقع، والرسائل العادية من رقم السكرتير.
@@ -399,17 +401,17 @@ async function runManagerInner(text, { attachments = [], channel = 'dashboard', 
 ${await companyContext()}`;
   // تلميح ثابت: «رد عليه على أي شي يحتاجه» = يكمل المحادثة بنفسه (handle_contact) مو مراقبة ولا ملاحظة
   if (text && require('./delegate').wantsDelegate(text)) text += '\n\n[تنبيه النظام: المالك يبي السكرتير يكمل المحادثة مع هالشخص بنفسه ويرد على كل رسائله ← استخدم handle_contact (لو ما فيه رقم، خذه من آخر رسالة وصلت من الشخص في المحادثة). لا تستخدم watch_whatsapp ولا تكتفي بحفظ ملاحظة.]';
-  const content = attachments.length ? [...attachments, { type: 'text', text: text || 'تعامل مع المرفق' }] : text;
+  const full = [text || 'تعامل مع المرفق', note].filter(Boolean).join('\n\n'), content = attachments.length ? [...attachments, { type: 'text', text: full }] : full;
   if (await control.halted()) return '🛑 النظام موقوف بزر الطوارئ. اكتب «شغّل النظام» أو شغّله من مركز القيادة.';
-  const run = await startRun('manager', text); await control.begin(run.id, 'manager', text);
+  const run = await startRun('manager', text); await control.begin(run.id, 'manager', text); if (chat) await db.q("UPDATE owner_chat SET meta = coalesce(meta,'{}') || $2::jsonb WHERE id=$1", [chat.id, JSON.stringify({ run: run.id })]);
   await db.log('owner', String(text || '[مرفق]').slice(0, 120), 'manager');
   try {
     const result = await llm.runAgent({
-      system, input: content, history: isolated ? [] : await ownerHistory(), tools, maxSteps: 24, mcpServers: mcp, model: await H.modelFor('manager'),
+      system, input: content, history: isolated ? [] : chat ? await require('./chat').history('main', chat.id, 14) : await ownerHistory(), tools, maxSteps: 24, mcpServers: mcp, model: await H.modelFor('manager'),
       ctx: { agent: 'manager', agentIcon: '🧠', runId: run.id, progress, byOwner: !isolated, channel }
     });
     await finishRun(run, result);
-    if (!isolated) await db.q('INSERT INTO owner_chat (role, text, channel) VALUES ($1,$2,$3), ($4,$5,$3)', ['owner', text || '[مرفق]', channel, 'agent', result.text]);
+    if (!isolated && !chat) await db.q('INSERT INTO owner_chat (role, text, channel) VALUES ($1,$2,$3), ($4,$5,$3)', ['owner', text || '[مرفق]', channel, 'agent', result.text]);
     return result.text;
   } catch (e) {
     await finishRun(run, { text: e.message }, e.stopped ? 'stopped' : 'error');
@@ -458,8 +460,11 @@ async function queueReply(phone, name, text, draft, reason) {
 }
 
 // ---------- الإيميلات الواردة من n8n ----------
-async function handleIncomingEmail({ id, from, subject, snippet }) {
+// مرفقات الإيميل (لو n8n مررها) تدخل المكتبة
+async function emailFiles(e) { const L = require('./library'), l = (e.attachments || []).filter(a => a && a.data).slice(0, 15); if (!l.length) return; const s = await L.newSet({ source: 'email', title: String(e.subject || '').slice(0, 120) }); for (const a of l) await L.add({ buf: Buffer.from(String(a.data).replace(/^data:[^,]+,/, ''), 'base64'), name: a.name || 'مرفق', mime: a.mime || '', source: 'email', set: s.id }).catch(x => console.error('email file', x.message)); }
+async function handleIncomingEmail({ id, from, subject, snippet, attachments }) {
   if (id && await db.one('SELECT id FROM emails WHERE id=$1', [id])) return;
+  await emailFiles({ subject, attachments });
   const fromAddr = String(from || '').slice(0, 300);
   const email = (fromAddr.match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [])[0] || '';
   const contact = email ? await db.one('SELECT * FROM customers WHERE lower(email)=lower($1)', [email]) : null;

@@ -88,4 +88,31 @@ ALTER TABLE ai_providers ADD COLUMN IF NOT EXISTS price_voice numeric DEFAULT 0;
 CREATE TABLE IF NOT EXISTS diag (
   id serial PRIMARY KEY, key text UNIQUE NOT NULL, area text NOT NULL, code text NOT NULL, title text NOT NULL, detail text, level text DEFAULT 'error', status text DEFAULT 'open', fix text, count int DEFAULT 1, meta jsonb DEFAULT '{}', first_at timestamptz DEFAULT now(), last_at timestamptz DEFAULT now(), fixed_at timestamptz);
 CREATE INDEX IF NOT EXISTS diag_last ON diag(last_at);
+-- ===== 3.6 الوارد الموحد ومكتبة الوسائط والمحادثات =====
+CREATE TABLE IF NOT EXISTS media (
+  id serial PRIMARY KEY, uid text UNIQUE NOT NULL, kind text NOT NULL, name text NOT NULL, mime text, size bigint DEFAULT 0, sha text, path text, url text, w int, h int, duration numeric, fps numeric, info jsonb NOT NULL DEFAULT '{}',
+  status text NOT NULL DEFAULT 'uploaded', stage text, pct int DEFAULT 0, error text, source text NOT NULL DEFAULT 'upload', descr text, tags jsonb NOT NULL DEFAULT '[]', text text, cat text, analysis jsonb, thumb text, mid text, proxy text,
+  ref_kind text, ref_id text, project_id int, room_id int, work_id int, manager text, parent_id int, ver int DEFAULT 1,
+  fav boolean DEFAULT false, approved boolean DEFAULT false, final boolean DEFAULT false, archived boolean DEFAULT false, trashed_at timestamptz, meta jsonb NOT NULL DEFAULT '{}', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(), UNIQUE (ref_kind, ref_id));
+CREATE INDEX IF NOT EXISTS media_sha ON media(sha); CREATE INDEX IF NOT EXISTS media_at ON media(created_at); CREATE INDEX IF NOT EXISTS media_project ON media(project_id);
+CREATE TABLE IF NOT EXISTS media_sets (id text PRIMARY KEY, title text, source text, conv text, room_id int, project_id int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS media_set_items (set_id text NOT NULL REFERENCES media_sets(id) ON DELETE CASCADE, media_id int NOT NULL REFERENCES media(id) ON DELETE CASCADE, ord int DEFAULT 0, note text, PRIMARY KEY (set_id, media_id));
+CREATE TABLE IF NOT EXISTS uploads (
+  id text PRIMARY KEY, name text NOT NULL, mime text, size bigint NOT NULL, chunk int NOT NULL, have jsonb NOT NULL DEFAULT '[]', fp text, path text NOT NULL, set_id text, ord int DEFAULT 0, note text, source text, status text DEFAULT 'open', media_id int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS uploads_fp ON uploads(fp);
+ALTER TABLE st_assets ADD COLUMN IF NOT EXISTS media_id int;
+ALTER TABLE st_assets ADD COLUMN IF NOT EXISTS note text;
+ALTER TABLE owner_chat ADD COLUMN IF NOT EXISTS uid text;
+ALTER TABLE owner_chat ADD COLUMN IF NOT EXISTS conv text DEFAULT 'main';
+ALTER TABLE owner_chat ADD COLUMN IF NOT EXISTS status text;
+ALTER TABLE owner_chat ADD COLUMN IF NOT EXISTS note text;
+ALTER TABLE owner_chat ADD COLUMN IF NOT EXISTS meta jsonb DEFAULT '{}';
+ALTER TABLE owner_chat ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+CREATE UNIQUE INDEX IF NOT EXISTS owner_chat_uid ON owner_chat(uid) WHERE uid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS owner_chat_conv ON owner_chat(conv, id);
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS run_id int;
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS media jsonb DEFAULT '[]';
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS conv text;
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS msg_uid text;
+ALTER TABLE board_works ADD COLUMN IF NOT EXISTS priority int DEFAULT 0;
 `;

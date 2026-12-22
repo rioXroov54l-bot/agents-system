@@ -425,6 +425,7 @@ app.post('/api/settings', wrap(async (req, res) => {
 }));
 
 require('./board').mount(app, wrap); // مجلسي الخاص
+require('./api36')(app); // المكتبة، الرفع، المحادثات، البث اللحظي
 require('./api31')(app, wrap); // الأتمتة، المهارات، المزودون، الاكتشافات، الأعمال
 require('./api3')(app, wrap); // الاستوديو، التصميم، الأفكار، القيادة، التطوير
 
@@ -439,6 +440,7 @@ async function start() {
   require('./tunnel').attach(server); // «طريق الماك» للمواقع السعودية (WebSocket من جسر الماك + بروكسي SOCKS داخلي للمتصفح)
   await ch.setupTelegramWebhook();
   (async () => { for (let i = 0; i < 20; i++) { try { await ch.evo('GET', '/'); break; } catch (_) { if (!ch.evoEnabled()) return; await new Promise(r => setTimeout(r, 15000)); } } await ch.setupEvolution(); })();
+  require('./bus').listen(); require('./chat').start(); require('./library').sync(true).then(() => require('./library').recover()).catch(e => console.error('library', e.message)); setInterval(() => { require('./uploads').tidy().catch(() => {}); require('./library').sync(true).catch(() => {}); }, 30 * 6e4).unref();
   scheduler.start(); require('./automations').start(); require('./board').startLoops(); require('./system').start();
   const missing = ['ANTHROPIC_API_KEY', 'DASHBOARD_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'N8N_WEBHOOK_URL', 'N8N_SECRET'].filter(k => !process.env[k]);
   if (missing.length) console.warn('⚠️ إعدادات ناقصة:', missing.join(', '));
