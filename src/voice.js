@@ -30,19 +30,22 @@ async function local(buf, mime, prompt) {
 }
 
 // يرجع النص المكتوب من الصوت
-async function transcribe(base64, mime = 'audio/ogg', { prompt } = {}) {
+const transcribe = async (b, mime, o) => (await transcribeX(b, mime, o)).text;
+// مع درجة الوضوح (lp): قريب من الصفر = واضح
+async function transcribeX(base64, mime = 'audio/ogg', { prompt, hot } = {}) {
   const buf = Buffer.from(base64, 'base64');
   if (buf.length > 24e6) throw new Error('الرسالة الصوتية طويلة جداً');
   const s = await db.getSettings().catch(() => ({}));
   const groq = process.env.GROQ_API_KEY || s.groq_key, openai = process.env.OPENAI_API_KEY || s.openai_key;
-  const tries = [];
+  const E = require('./ears'), tries = [];
+  if (E.on() && (await E.status()).ok) { try { const d = await E.hear(buf, { hot }); return { text: String(d.text || '').trim(), lp: d.lp, ms: d.ms, by: 'ears' }; } catch (e) { console.error('ears', e.message); } }
   if (groq) tries.push(() => cloud(process.env.GROQ_STT_URL || 'https://api.groq.com/openai/v1/audio/transcriptions', groq, 'whisper-large-v3-turbo', buf, mime, prompt));
   if (openai) tries.push(() => cloud(process.env.OPENAI_STT_URL || 'https://api.openai.com/v1/audio/transcriptions', openai, 'whisper-1', buf, mime, prompt));
   if (process.env.WHISPER_URL) tries.push(() => local(buf, mime, prompt));
   if (!tries.length) throw new Error('فهم الصوت غير مفعل');
   let last;
   for (const t of tries) {
-    try { const text = String(await t()).trim(); if (text) return text; } catch (e) { last = e; console.error('stt', e.message); }
+    try { const text = String(await t()).trim(); if (text) return { text, by: 'whisper' }; } catch (e) { last = e; console.error('stt', e.message); }
   }
   throw last || new Error('ما قدرت أفهم الصوت');
 }
@@ -53,6 +56,6 @@ async function localReady() {
   if (!base) return false;
   try { const r = await fetch(base + '/docs', { signal: AbortSignal.timeout(3000) }); return r.ok; } catch (_) { return false; }
 }
-const enabled = async () => !!(process.env.WHISPER_URL || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || (await db.getSettings().catch(() => ({}))).groq_key);
+const enabled = async () => !!(process.env.EARS_URL || process.env.WHISPER_URL || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || (await db.getSettings().catch(() => ({}))).groq_key);
 
-module.exports = { transcribe, enabled, localReady };
+module.exports = { transcribe, transcribeX, enabled, localReady };

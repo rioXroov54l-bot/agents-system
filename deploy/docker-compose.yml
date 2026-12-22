@@ -81,6 +81,7 @@ services:
       WHISPER_URL: http://whisper:9000
       BROWSER_WS: ws://browser:3000/
       VOICE_URL: http://voice:9100
+      EARS_URL: http://ears:9101
       DATA_DIR: /data
       STUDIO_WORKER: external
       TZ: Asia/Riyadh
@@ -197,6 +198,8 @@ services:
       ASR_ENGINE: faster_whisper
       ASR_MODEL: ${WHISPER_MODEL:-small}
       ASR_MODEL_PATH: /data/whisper
+      # صار احتياطي: يفضّي الذاكرة لو ما استخدم 5 دقايق
+      MODEL_IDLE_TIMEOUT: "300"
     volumes: [whisper_models:/data/whisper]
 
   # أصوات المدراء (Supertonic عبر sherpa-onnx) على نفس الجهاز: مجاني، والنص ما يطلع منه.
@@ -217,6 +220,25 @@ services:
     volumes: [voice_models:/models]
     networks: [voicenet]
 
+  # فهم كلام المالك (Cohere Transcribe 2.0 Nano) على نفس الجهاز: أدق بكثير من Whisper الصغير في اللهجة.
+  # نفس طريقة voice. أول تشغيل ينزّل حوالي 600 ميجا، وياخذ 1.6 جيجا ذاكرة. لين يجهز يشتغل Whisper مكانه.
+  ears:
+    image: mcr.microsoft.com/playwright:v1.56.1-noble
+    restart: unless-stopped
+    init: true
+    working_dir: /models
+    # ياخذ برنامجه من agents (voice/server.js) بدل ربط مجلد، عشان يشتغل على ويندوز بدون صلاحيات ملفات
+    command: ["node", "-e", "(async () => { const fs = require('fs'), f = '/models/worker.js'; for (let n = 0; ; n++) { try { const r = await fetch('http://agents:3000/voice-worker.js'); if (r.ok) { fs.writeFileSync(f, await r.text()); return require(f); } } catch (e) {} if (n > 40 && fs.existsSync(f)) return require(f); await new Promise(r => setTimeout(r, 3000)); } })()"]
+    environment:
+      VOICE_DIR: /models
+      PORT: "9101"
+      ROLE: ears
+      SELF_URL: http://agents:3000/voice-worker.js
+      TZ: Asia/Riyadh
+    mem_limit: 3g
+    volumes: [ears_models:/models]
+    networks: [voicenet]
+
   uptime-kuma:
     image: louislam/uptime-kuma:2
     restart: unless-stopped
@@ -235,6 +257,7 @@ volumes:
   kuma_data:
   whisper_models:
   voice_models:
+  ears_models:
 
 networks:
   browsernet: {}

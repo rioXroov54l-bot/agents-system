@@ -30,6 +30,9 @@ services:
   voice:
     dns: [1.1.1.1, 8.8.8.8]
 
+  ears:
+    dns: [1.1.1.1, 8.8.8.8]
+
   # واتساب (Evolution): مثبّت على v2.3.8 لأن latest (2.4.x) يطلب ترخيص (LICENSE_REQUIRED)
   evolution:
     image: evoapicloud/evolution-api:v2.3.8
