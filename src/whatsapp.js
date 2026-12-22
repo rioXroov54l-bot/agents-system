@@ -75,6 +75,7 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
   if (doc && !attachment && !file) return reply('📎 ما وصلني الملف كامل، أرسله مرة ثانية.');
   if (/^(وقف|أوقف|اوقف) (كل شي|كل شيء|النظام|الكل)$/.test(text)) { const r = await require('./control').haltAll(); return reply(`🛑 وقفت كل شي (${r.runs} وكيل، ${r.jobs} عمل). للرجوع اكتب «شغّل النظام».`); }
   if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return reply(`▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
+  { const p = await quick.people(text); if (p) return reply(p); }
   if (mediaFailed && mediaKind === 'video') return reply('🎬 المقطع ما نزل من واتساب (غالباً كبير). ارفعه من اللوحة ← استوديو المونتاج.');
   if (file && file.video) { try { return await require('./studio').ingest('whatsapp', { buf: Buffer.from(file.data, 'base64'), name: file.name, mime: file.mime, text }, { say: reply, run: t => runOwner(num, t, []) }); } catch (e) { return reply('⚠️ ' + e.message.slice(0, 200)); } }
   if (file) {
@@ -208,7 +209,11 @@ async function handleEvolution(body) {
       continue;
     }
     if (!st.reply_others) { // السكرتير يرد عليك أنت بس
-      db.log('whatsapp', `تجاهلت رسالة من ${msg.pushName || ''} (…${num.slice(-4)})`).catch(() => {});
+      // المالك موقف تنبيهات رسائل الناس: تنحفظ بهدوء عشان يقدر يسأل عنها، بدون أي إشعار
+      const what = parsed.text || (parsed.voice ? '[رسالة صوتية]' : parsed.file ? `[ملف: ${parsed.file.name}]` : parsed.attachment ? (parsed.attachment.type === 'image' ? '[صورة]' : '[مستند]') : `[${parsed.kind}]`);
+      await appendConversation(num, msg.pushName, 'customer', what).catch(() => {});
+      require('./automations').emit('message', { name: msg.pushName || num, phone: num, text: parsed.text || '' }, msg.key.id).catch(() => {});
+      db.log('whatsapp', `رسالة من ${msg.pushName || ''} (…${num.slice(-4)}) انحفظت بدون تنبيه`).catch(() => {});
       continue;
     }
     if (!parsed.text) {

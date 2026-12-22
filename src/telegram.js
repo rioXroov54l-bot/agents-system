@@ -83,6 +83,7 @@ async function handleUpdate(u) {
   // إيقاف الطوارئ (يشتغل حتى لو المدير مشغول)
   if (/^(وقف|أوقف|اوقف) (كل شي|كل شيء|النظام|الكل)$/.test(text)) { const r = await require('./control').haltAll(); return ch.tgSend(chatId, `🛑 وقفت كل شي (${r.runs} وكيل، ${r.jobs} عمل). للرجوع اكتب «شغّل النظام».`); }
   if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return ch.tgSend(chatId, `▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
+  { const p = await quick.people(text); if (p) return ch.tgSend(chatId, p); }
   // مقاطع فيديو ← مشروع مونتاج
   const vf = m.video || m.animation || (m.document && /^video\//.test(m.document.mime_type || '') ? m.document : null);
   if (vf) {

@@ -9,6 +9,20 @@ const T = () => require('./tools').T;
 const safe = (p, ms = 12000) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
 const hm = iso => U.fmt(iso).slice(11, 16);
 
+// «وقف رسائل الناس» / «رجع رسائل الناس»: تنبيه المالك برسائل اللي يراسلون رقم السكرتير
+async function setPeople(on) { await db.setSetting('forward_others', !!on); return on ? '🔔 رجعت تنبيهات رسائل الناس. أي رسالة توصل رقم السكرتير أبلغك فيها.' : '🔕 وقفت تنبيهات رسائل الناس. رسائلهم تنحفظ بهدوء، ولو تبيها اسألني «مين راسلني؟».\nيستثنى اللي أنت طلبت أراقب ردهم.\nللرجوع اكتب: رجع رسائل الناس'; }
+async function inbox(hours = 72) {
+  const rows = await db.many("SELECT phone, name, messages FROM conversations WHERE updated_at > now() - ($1 || ' hours')::interval ORDER BY updated_at DESC LIMIT 60", [Math.max(1, Math.min(720, Number(hours) || 72))]), out = [];
+  for (const r of rows) { const last = (r.messages || []).filter(m => m.role === 'customer').slice(-3); if (last.length) out.push({ name: r.name || r.phone, phone: r.phone, messages: last.map(m => ({ text: String(m.text || '').slice(0, 300), at: m.at ? U.fmt(m.at) : null })) }); } return out.slice(0, 15);
+}
+async function people(text) {
+  const t = require('./board/commands').norm(text || ''); if (t.length > 60) return null;
+  if (/^(وقف|اوقف|سكر|الغ|الغي|لا ترسل|لا توصل)( لي)? (تنبيهات |اشعارات )?(رسايل|رسائل) (الناس|الاشخاص|الواتساب|الواتس)$/.test(t)) return setPeople(false);
+  if (/^(رجع|شغل|فعل)( لي)? (تنبيهات |اشعارات )?(رسايل|رسائل) (الناس|الاشخاص|الواتساب|الواتس)$/.test(t)) return setPeople(true);
+  if (/^(مين|من|منهو) (راسلني|راسل السكرتير|ارسل لي|ارسل لرقم السكرتير)( اليوم| الواتساب| علي الواتساب)?$/.test(t)) { const l = await inbox(); return l.length ? '📥 **اللي راسلوا رقم السكرتير (آخر 3 أيام)**\n\n' + l.map(p => `• **${p.name}** (${p.phone})\n${p.messages.map(m => '  ' + m.text).join('\n')}`).join('\n\n') : '📥 ما راسل أحد رقم السكرتير آخر 3 أيام.'; }
+  return null;
+}
+
 async function today() {
   const s = await db.getSettings();
   const p = s.profile || {};
@@ -306,4 +320,4 @@ async function status() {
 const usage = () => require('./health').usageReport();
 
 const update = () => require('./updater').quick();
-module.exports = { update, usage, status, watches, docs, meds, portfolio, assets, routines, payments, today, tasks, money, shop, bills, approvals, evening, weather, prayer, hijri, emails, calendar, scheduled, watched };
+module.exports = { people, inbox, setPeople, update, usage, status, watches, docs, meds, portfolio, assets, routines, payments, today, tasks, money, shop, bills, approvals, evening, weather, prayer, hijri, emails, calendar, scheduled, watched };

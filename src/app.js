@@ -434,6 +434,8 @@ require('./api3')(app, wrap); // الاستوديو، التصميم، الأف�
 async function start() {
   await db.connect();
   { const s = await db.getSettings(); if (s.owner_phone) C.OWNER_PHONE = String(s.owner_phone).replace(/\D/g, ''); if (s.tg_token) C.TELEGRAM_BOT_TOKEN = s.tg_token; }
+  // طلب المالك (ديسمبر 2026): وقف تنبيه رسائل الناس. مرة وحدة، وبعدها الإعداد بيده
+  { const s = await db.getSettings(); if (!s.quiet_people_v1) { await db.setSetting('forward_others', false); await db.setSetting('quiet_people_v1', true); } }
   const server = app.listen(C.PORT, () => console.log('🚀 النظام شغال على المنفذ', C.PORT, '(قاعدة بيانات)'));
   require('./lanhttps').start(app); // رابط الجوال الآمن داخل البيت
   require('./tunnel').attach(server); // «طريق الماك» للمواقع السعودية (WebSocket من جسر الماك + بروكسي SOCKS داخلي للمتصفح)
