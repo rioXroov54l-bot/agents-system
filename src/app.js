@@ -437,6 +437,7 @@ async function start() {
   // طلب المالك (ديسمبر 2026): وقف تنبيه رسائل الناس. مرة وحدة، وبعدها الإعداد بيده
   { const s = await db.getSettings(); if (!s.quiet_people_v1) { await db.setSetting('forward_others', false); await db.setSetting('quiet_people_v1', true); } }
   const server = app.listen(C.PORT, () => console.log('🚀 النظام شغال على المنفذ', C.PORT, '(قاعدة بيانات)'));
+  require('./remote').boot(); // الوصول من برا البيت (مطفي إلا لو فعّله المالك)
   require('./lanhttps').start(app); // رابط الجوال الآمن داخل البيت
   require('./tunnel').attach(server); // «طريق الماك» للمواقع السعودية (WebSocket من جسر الماك + بروكسي SOCKS داخلي للمتصفح)
   await ch.setupTelegramWebhook();

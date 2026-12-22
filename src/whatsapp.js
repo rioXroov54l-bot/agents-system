@@ -75,7 +75,7 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
   if (doc && !attachment && !file) return reply('📎 ما وصلني الملف كامل، أرسله مرة ثانية.');
   if (/^(وقف|أوقف|اوقف) (كل شي|كل شيء|النظام|الكل)$/.test(text)) { const r = await require('./control').haltAll(); return reply(`🛑 وقفت كل شي (${r.runs} وكيل، ${r.jobs} عمل). للرجوع اكتب «شغّل النظام».`); }
   if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return reply(`▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
-  { const p = await quick.people(text); if (p) return reply(p); }
+  { const p = await quick.people(text) || await require('./remote').command(text, reply); if (p) return reply(p); }
   if (mediaFailed && mediaKind === 'video') return reply('🎬 المقطع ما نزل من واتساب (غالباً كبير). ارفعه من اللوحة ← استوديو المونتاج.');
   if (file && file.video) { try { return await require('./studio').ingest('whatsapp', { buf: Buffer.from(file.data, 'base64'), name: file.name, mime: file.mime, text }, { say: reply, run: t => runOwner(num, t, []) }); } catch (e) { return reply('⚠️ ' + e.message.slice(0, 200)); } }
   if (file) {
