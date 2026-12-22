@@ -38,3 +38,10 @@
 ## 3.2 مجلسي الخاص
 الكود `src/board/` و`public/js/board*.js`. الفحص: `selftest` «مجلسي الخاص». الأدوات: `board_start, board_schedule, board_list, board_get, board_projects, request_meeting`.
 في 3.3: الواجهة دوائر (`board-circles.js`)، والمتحدثون خمسة مدراء (`PS.KEYS`)، والوكلاء تحتهم (`PS.staff()`، جدول `board_staff`، مسار `/api/board/staff`).
+
+
+## 3.4 الجوال والأصوات
+| واجهة الآيفون (`public/js/ph.js`, `public/css/ph.css`) | ✅ في محاكاة، 🟡 Safari الحقيقي |
+| أصوات المدراء من الجهاز (`voice/server.js`, `src/localvoice.js`, `src/arnum.js`) | ✅ التوليد، 🟡 داخل حاوية المالك |
+| الجلسة وصفحة الدخول (`src/session.js`) | ✅ |
+| PWA: أيقونة وشاشات افتتاحية | ✅ الملفات، 🟡 التثبيت على الجهاز |

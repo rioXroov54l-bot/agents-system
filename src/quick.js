@@ -301,6 +301,7 @@ async function status() {
   L.push(`${ch.tgEnabled() ? (tgErr ? '⚠️' : await ch.ownerTelegramId() ? '✅' : '⚠️') : '❌'} تيليجرام${tgPolling ? ' (يسحب الرسائل بنفسه)' : ''}${tgErr ? ' — آخر خطأ: ' + String(tgErr).slice(0, 60) : ''}`);
   L.push(`${g && g.gmail ? '✅' : '❌'} Gmail | ${g && g.calendar ? '✅' : '❌'} تقويم Google`);
   L.push(`${vLocal === true ? '✅' : (process.env.GROQ_API_KEY || s.groq_key) ? '✅' : process.env.WHISPER_URL ? '⏳' : '❌'} الرسائل الصوتية${vLocal === true ? ' (على السيرفر)' : (process.env.GROQ_API_KEY || s.groq_key) ? ' (Groq)' : process.env.WHISPER_URL ? ' (المحرك لسا يتجهز)' : ''}`);
+  { const lv = await require('./localvoice').status(); if (!lv.off) L.push(`${lv.ok ? '✅' : lv.down ? '❌' : '⏳'} أصوات المدراء${lv.ok ? ' (من جهازك)' : ` — ${lv.stage}${lv.pct && lv.pct < 99 ? ' ' + lv.pct + '%' : ''}${lv.err ? ': ' + lv.err.slice(0, 80) : ''}`}`); }
   L.push(`${brOk === true ? '✅' : '❌'} المتصفح (الحجز وتعبئة النماذج في المواقع)${brOk === true ? '' : process.env.BROWSER_WS ? ' — ' + (typeof brOk === 'string' ? brOk : 'ما رد') : ' — غير مفعّل'}`);
   const ph = await require('./phone').status().catch(() => ({}));
   if (ph.configured) L.push(`${ph.connected ? '✅' : '❌'} جوالك (عبر الماك)${ph.connected ? '' : ' — الجسر مو متصل' + (ph.last_seen ? ' (آخر اتصال ' + U.fmt(ph.last_seen).slice(5) + ')' : '') + ': تأكد الماك شغال ونافذة الجسر مفتوحة'}`);

@@ -19,8 +19,10 @@ function cli(args, { ms = 20000, onLink } = {}) {
 }
 async function state() { const r = await cli(['status', '--json'], { ms: 8000 }); const i = r.out.indexOf('{'); try { const j = JSON.parse(r.out.slice(i, r.out.lastIndexOf('}') + 1)); return { s: j.BackendState, dns: String((j.Self || {}).DNSName || '').replace(/\.$/, ''), ip: ((j.Self || {}).TailscaleIPs || []).find(x => /^100\./.test(x)) || null }; } catch (_) { return { s: r.out === 'ENOENT' ? 'missing' : 'down' }; } }
 async function ready() { for (let i = 0; i < 20; i++) { const s = await state(); if (s.s === 'missing') return s; if (s.s && !['down', 'NoState', 'Starting'].includes(s.s)) return s; if (!proc && !want) return { s: 'missing' }; await sleep(1000); } return state(); }
+// رابط المالك: من برا لو مفعّل، وإلا رابط البيت
+const url = async () => { const v = await saved().catch(() => ({})); return v.on && v.url && proc ? v.url : null; };
 const save = o => db.setSetting('remote_access', o), saved = async () => (await db.getSettings()).remote_access || {};
-const bye = u => `📱 **المجلس جاهز من أي مكان**\n${u}/#board\n\n1. تأكد إن تطبيق Tailscale في جوالك شغال (Connected)\n2. افتح الرابط في **Safari** (اضغط عليه مطولاً ثم «فتح في Safari»)\n3. اسم المستخدم أي كلمة، وكلمة المرور كلمة سر اللوحة\n4. أول مرة ممكن ياخذ دقيقة لين يفتح\n\nالرابط ما يفتح إلا من أجهزتك. للإيقاف اكتب: **اقفل المجلس من برا**`;
+const bye = u => `📱 **المجلس جاهز من أي مكان**\n${u}/#board\n\n1. تأكد إن تطبيق Tailscale في جوالك شغال (Connected)\n2. افتح الرابط في **Safari** (اضغط عليه مطولاً ثم «فتح في Safari»)\n3. اكتب كلمة سر اللوحة مرة وحدة\n   ولتطبيق على جوالك: مشاركة ← إضافة إلى الشاشة الرئيسية\n4. أول مرة ممكن ياخذ دقيقة لين يفتح\n\nالرابط ما يفتح إلا من أجهزتك. للإيقاف اكتب: **اقفل المجلس من برا**`;
 
 async function run(say, g) {
   const live = () => g === gen; want = true; fails = 0; daemon(); let s = await ready(); if (!live()) return;
@@ -46,9 +48,9 @@ async function close() { gen++; flow = null; await save({ on: false }); if (proc
 async function boot() { try { if (!(await saved()).on) return; want = true; daemon(); } catch (e) { console.error('remote boot', e.message); } }
 async function command(text, say) {
   const t = require('./board/commands').norm(text || ''); if (!t || t.length > 60) return null;
-  if (/^(اقفل|قفل|سكر|وقف|اوقف|الغ|الغي) (المجلس|اللوحه|السكرتير|الوصول|الدخول) من (برا|بره|بعيد|الجوال|جوالي)( البيت)?$/.test(t)) return close();
-  if (/^((افتح|شغل|فعل|ابي|ابغي|ابي افتح|ابغي افتح|انا ابي افتح)( لي)? )?(المجلس|اللوحه|السكرتير|الوصول|الدخول) (من|علي) (برا|بره|بعيد|الجوال|جوالي)( البيت)?$/.test(t)) return open(say);
+  if (/^(اقفل|قفل|سكر|وقف|اوقف|الغ|الغي) (المجلس|اللوحه|السكرتير|الوصول|الدخول) من (برا|بره|بر|بري|براا|برة|خارج|بعيد|الجوال|جوالي|جوال)( البيت)?$/.test(t)) return close();
+  if (/^((افتح|شغل|فعل|ابي|ابغي|ابي افتح|ابغي افتح|انا ابي افتح)( لي)? )?(المجلس|اللوحه|السكرتير|الوصول|الدخول) (من|علي) (برا|بره|بر|بري|براا|برة|خارج|بعيد|الجوال|جوالي|جوال)( البيت)?$/.test(t)) return open(say);
   return null;
 }
 process.on('exit', () => { if (proc) try { proc.kill(); } catch (_) {} });
-module.exports = { command, open, close, boot, state };
+module.exports = { url, command, open, close, boot, state };

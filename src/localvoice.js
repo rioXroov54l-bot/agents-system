@@ -1,0 +1,9 @@
+// أصوات المدراء من جهاز المالك (خدمة voice): النص ما يطلع من الجهاز، وبدون تكلفة. تطلع MP3 خفيف عشان توصل بسرعة على شبكة الجوال.
+const crypto = require('crypto'), { speakable } = require('./arnum'); const URLB = (process.env.VOICE_URL || '').replace(/\/$/, ''), cache = new Map(); let last = { at: 0, v: null };
+async function status() { if (!URLB) return { ok: false, off: true, stage: 'غير مفعّلة' }; if (Date.now() - last.at < 3000) return last.v; let v; try { v = await (await fetch(URLB + '/', { signal: AbortSignal.timeout(2500) })).json(); } catch (_) { v = { ok: false, down: true, stage: 'ما ترد' }; } last = { at: Date.now(), v }; return v; }
+async function say(text, { sid = 6, speed = 1 } = {}) {
+  if (!URLB) throw new Error('خدمة الأصوات غير مفعّلة'); const t = speakable(String(text).slice(0, 900)); if (!/[\p{L}]/u.test(t)) throw new Error('ما فيه كلام'); const sp = Math.round(speed * 20) / 20, k = crypto.createHash('sha1').update(sid + '|' + sp + '|' + t).digest('hex'), h = cache.get(k); if (h) { cache.delete(k); cache.set(k, h); return h; }
+  const go = (async () => { let r; try { r = await fetch(URLB + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: t, sid, speed: sp }), signal: AbortSignal.timeout(40000) }); } catch (_) { throw new Error('خدمة الأصوات ما ترد'); } if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'ما طلع الصوت'); const w = Buffer.from(await r.arrayBuffer()); return (await require('./ff').run(['-f', 'wav', '-i', 'pipe:0', '-ar', '32000', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '80k', '-f', 'mp3', 'pipe:1'], { capture: true, stdin: w })).stdout; })();
+  cache.set(k, go); if (cache.size > 200) cache.delete(cache.keys().next().value); try { return await go; } catch (e) { cache.delete(k); throw e; }
+}
+module.exports = { status, say, on: () => !!URLB };

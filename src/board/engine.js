@@ -128,6 +128,7 @@ ${this.topic ? 'الموضوع: ' + this.topic : ''}${this.st.agenda.length ? '\
       case 'approve': this.emit('ask_approve', {}); return;
       case 'end': this.emit('ask_end', {}); return;
       case 'end_go': this.emit('ask_end', { go: true }); return;
+      case 'hide_past': case 'show_past': { await hidePast(c.type === 'hide_past'); const m = await this.add(this.host(), 'say', c.type === 'hide_past' ? 'تم. اختفت الاجتماعات السابقة من الواجهة، وما انحذف منها شي.' : 'تم. رجعت الاجتماعات السابقة.', { hello: true }); this.emit('said', { live: null, msg: m }); return; }
       case 'alone': return require('./auto').handOver(this);
       case 'later': { const pl = await require('./auto').planFromText(text, this).catch(e => ({ error: e.message })); await this.sys(pl.error ? 'ما قدرت أجدوله: ' + pl.error : `انجدول اجتماع «${pl.title}» ${U.fmt(pl.at)} بدون حضورك، والنتيجة توصلك بعده.`); return; }
       case 'cam_on': case 'coach': case 'show': return c.type === 'show' ? W.showLatest(this, text) : null; // الواجهة تفتح الكاميرا وترسل اللقطة
@@ -179,4 +180,8 @@ async function create({ title, mode = 'open', topic, people, cfg, parent, plan, 
   const row = await db.one('INSERT INTO board_rooms (title, mode, topic, people, cfg, state, parent_id, plan_id, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *', [String(title || topic || M.name).slice(0, 140), PS.MODES[mode] ? mode : 'open', topic || null, JSON.stringify([...new Set(who)]), JSON.stringify(c), JSON.stringify(state), parent || null, plan || null, status]);
   await db.log('board', `🏛️ اجتماع «${row.title}»`); return get(row.id);
 }
-module.exports = { Room, rooms, get, create, costOf, assertRoom, modelOf, clampCfg, DEF, clean, sleep };
+// إخفاء الاجتماعات المنتهية من الواجهة بدون حذف: نحفظ رقم آخر اجتماع، والبحث يلقاها
+// منتهي، أو مفتوح ومتروك من 10 دقايق
+const DEAD = "(status='ended' OR (status='live' AND coalesce(beat_at, created_at) < now() - interval '10 minutes'))";
+async function hidePast(on) { const s = (await db.getSettings()).board || {}, m = on ? Number((await db.one("SELECT coalesce(max(id),0) m FROM board_rooms WHERE " + DEAD)).m) : 0; await db.setSetting('board', { ...s, hide_to: m }); return m; }
+module.exports = { hidePast, DEAD, Room, rooms, get, create, costOf, assertRoom, modelOf, clampCfg, DEF, clean, sleep };

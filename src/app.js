@@ -149,23 +149,19 @@ app.post('/hook/a/:token', async (req, res) => {
 require('./phone').mount(app);
 
 // ================= لوحة التحكم (بكلمة سر) =================
-function auth(req, res, next) {
-  if (!C.DASHBOARD_PASSWORD) return res.status(500).send('حدد DASHBOARD_PASSWORD في الإعدادات');
-  const [, b64 = ''] = (req.get('authorization') || '').split(' ');
-  const pass = Buffer.from(b64, 'base64').toString().split(':').slice(1).join(':');
-  const a = Buffer.from(pass), b = Buffer.from(C.DASHBOARD_PASSWORD);
-  if (a.length === b.length && crypto.timingSafeEqual(a, b)) return next();
-  res.set('WWW-Authenticate', 'Basic realm="dashboard"').status(401).send('مطلوب كلمة السر');
-}
-const PUBLIC = ['/manifest.json', '/apple-touch-icon.png', '/icon-512.png', '/sw.js'];
-app.use((req, res, next) => PUBLIC.includes(req.path) ? next() : auth(req, res, next));
+const session = require('./session'); const auth = session.auth; session.mount(app);
+// برنامج خدمة الأصوات (كود عام بدون أسرار): الخدمة تاخذه من هنا
+app.get('/voice-worker.js', (_q, res) => res.type('text/plain').set('Cache-Control', 'no-store').sendFile(require('path').join(__dirname, '..', 'voice', 'server.js')));
+const PUBLIC = /^\/(manifest\.json|apple-touch-icon\.png|icon-[\w-]+\.png|splash\/[\w-]+\.jpg|fonts\/[\w.-]+\.woff2|sw\.js)$/; // هوية التطبيق بس، بدون أي بيانات
+app.use((req, res, next) => PUBLIC.test(req.path) ? next() : auth(req, res, next));
 // ما نقبل أوامر من صفحة ثانية مفتوحة في نفس المتصفح (حماية CSRF، ومعاينة المواقع معزولة)
 app.use((req, res, next) => {
   const o = req.get('origin'); if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || !o) return next();
   let host = ''; try { host = new URL(o).host; } catch (_) {}
   return host && host === (req.get('x-forwarded-host') || req.get('host')) ? next() : res.status(403).json({ error: 'طلب من صفحة غير موثوقة' });
 });
-app.use(express.static(path.join(__dirname, '..', 'public'), { setHeaders: (r, f) => { if (/\.(woff2|png)$/.test(f)) r.set('Cache-Control', 'public, max-age=604800'); else r.set('Cache-Control', 'no-cache'); } }));
+app.use(session.asset);
+app.use(express.static(path.join(__dirname, '..', 'public'), { setHeaders: (r, f) => { if (/\.(woff2|png|jpg)$/.test(f)) r.set('Cache-Control', 'public, max-age=604800'); else r.set('Cache-Control', 'no-cache'); } }));
 
 const wrap = fn => (req, res) => Promise.resolve(fn(req, res)).catch(e => { console.error(req.path, e); res.status(500).json({ error: e.message }); });
 

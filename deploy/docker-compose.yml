@@ -80,11 +80,12 @@ services:
       EVOLUTION_URL: http://evolution:8080
       WHISPER_URL: http://whisper:9000
       BROWSER_WS: ws://browser:3000/
+      VOICE_URL: http://voice:9100
       DATA_DIR: /data
       STUDIO_WORKER: external
       TZ: Asia/Riyadh
     volumes: [agents_data:/data]
-    networks: [default, browsernet]
+    networks: [default, browsernet, voicenet]
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -198,6 +199,24 @@ services:
       ASR_MODEL_PATH: /data/whisper
     volumes: [whisper_models:/data/whisper]
 
+  # أصوات المدراء (Supertonic عبر sherpa-onnx) على نفس الجهاز: مجاني، والنص ما يطلع منه.
+  # نفس صورة المتصفح الموجودة أصلاً، بدون بناء. أول تشغيل ينزّل الأصوات لحاله (حوالي 170 ميجا) ويحفظها.
+  voice:
+    image: mcr.microsoft.com/playwright:v1.56.1-noble
+    restart: unless-stopped
+    init: true
+    working_dir: /models
+    # ياخذ برنامجه من agents (voice/server.js) بدل ربط مجلد، عشان يشتغل على ويندوز بدون صلاحيات ملفات
+    command: ["node", "-e", "(async () => { const fs = require('fs'), f = '/models/worker.js'; for (let n = 0; ; n++) { try { const r = await fetch('http://agents:3000/voice-worker.js'); if (r.ok) { fs.writeFileSync(f, await r.text()); return require(f); } } catch (e) {} if (n > 40 && fs.existsSync(f)) return require(f); await new Promise(r => setTimeout(r, 3000)); } })()"]
+    environment:
+      VOICE_DIR: /models
+      PORT: "9100"
+      SELF_URL: http://agents:3000/voice-worker.js
+      TZ: Asia/Riyadh
+    mem_limit: 1500m
+    volumes: [voice_models:/models]
+    networks: [voicenet]
+
   uptime-kuma:
     image: louislam/uptime-kuma:2
     restart: unless-stopped
@@ -215,6 +234,8 @@ volumes:
   evolution_instances:
   kuma_data:
   whisper_models:
+  voice_models:
 
 networks:
   browsernet: {}
+  voicenet: {}
