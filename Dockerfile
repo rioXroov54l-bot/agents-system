@@ -6,6 +6,8 @@ RUN apk add --no-cache ffmpeg fontconfig openssl
 # قراءة PDF وصور الآيفون HEIC (البناء يكمل لو ما نزلت)
 RUN apk add --no-cache poppler-utils || echo 'poppler skipped'
 RUN apk add --no-cache libheif-tools || echo 'heif skipped'
+# تحميل المقاطع من الروابط: نسخة محددة من المصدر الرسمي (البناء يكمل لو ما نزلت)
+RUN (apk add --no-cache python3 py3-pip && pip install --no-cache-dir --break-system-packages "yt-dlp[default]==2026.12.12") || echo 'yt-dlp skipped'
 # الوصول الخاص من برا البيت (اختياري، والبناء يكمل لو ما نزل)
 RUN apk add --no-cache tailscale || echo 'tailscale skipped'
 COPY package.json package-lock.json* ./

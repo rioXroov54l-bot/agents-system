@@ -75,7 +75,7 @@ async function checkProviders() {
 }
 
 // أعطال الأعمال الداخلية بس (مونتاج، تصميم، ملفات). أي شي يرسل لبرا ما ينعاد لحاله
-const SAFE = /^(video|design|image|media|meeting)\./, WHY = [['space', /no space left|enospc|مساحة/i, 'المساحة خلصت وقت الشغل'], ['mem', /cannot allocate|out of memory|killed|sigkill|heap|code 137/i, 'الذاكرة ما كفت وقت الشغل'], ['net', /fetch failed|econn|etimedout|eai_again|overloaded|\b(429|500|502|503|529)\b|مزحوم|تعذر الاتصال|الرد تأخر/i, 'الاتصال بالذكاء انقطع وقت الشغل'], ['crash', /توقف أكثر من مرة/, 'العامل طاح وهو يشتغل'], ['ff', /\bffmpeg\b|ffprobe|انكتب ناقص/i, 'برنامج المونتاج وقف على جزء من الشغل']];
+const SAFE = /^(video|design|image|media|meeting|grab)\./, WHY = [['space', /no space left|enospc|مساحة/i, 'المساحة خلصت وقت الشغل'], ['mem', /cannot allocate|out of memory|killed|sigkill|heap|code 137/i, 'الذاكرة ما كفت وقت الشغل'], ['net', /fetch failed|econn|etimedout|eai_again|overloaded|\b(429|500|502|503|529)\b|مزحوم|تعذر الاتصال|الرد تأخر/i, 'الاتصال بالذكاء انقطع وقت الشغل'], ['crash', /توقف أكثر من مرة/, 'العامل طاح وهو يشتغل'], ['ff', /\bffmpeg\b|ffprobe|انكتب ناقص/i, 'برنامج المونتاج وقف على جزء من الشغل']];
 async function checkJobs() {
   const list = [], run = await db.many("SELECT id, kind, title, progress, stage FROM jobs WHERE status='running'"), now = Date.now(); for (const id of hung.keys()) if (!run.some(j => j.id === id)) hung.delete(id);
   for (const j of run) { const k = `${j.progress}|${j.stage}`, h = hung.get(j.id); if (!h || h.k !== k) { hung.set(j.id, { k, at: now }); continue; } const lim = (/^(evo|meeting|backup)/.test(j.kind) ? 45 : 12) * 6e4 * Number(process.env.HEAL_FAST || 1); if (now - h.at < lim) continue;

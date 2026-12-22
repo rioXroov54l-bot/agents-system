@@ -22,6 +22,7 @@ async function brain(on) {
   const r = await P.takeAll('deepseek', {}), no = r.checks.filter(c => !c.ok).map(c => c.label); return `صار كل الشغل على ديب سيك.${r.balance && r.balance.total !== null ? ` رصيدك عندهم ${r.balance.total.toFixed(2)} دولار.` : ''}${no.length ? `\nيبقى على Claude: ${no.join('، ')}.` : ''}\nلو تبي ترجع: «رجّع كلاود».`;
 }
 async function people(text) {
+  if (require('./grab').asksUpdate(text)) { const u = await require('./grab').update(); return u.old === u.version ? `أداة التحميل على آخر نسخة (${u.version}).` : `حدّثت أداة التحميل: ${u.version}. جرّب الرابط مرة ثانية.`; }
   if (/^\s*sk-[\w-]{20,}\s*$/.test(text || '')) return 'هذا مفتاح، وما أحفظ المفاتيح من المحادثة. الصقه من اللوحة: الأقسام ← مزودو الذكاء والتكلفة. واحذف رسالتك هذي.';
   const t = require('./board/commands').norm(text || ''); if (t.length > 60) return null;
   if (/^(حول|انقل|خل|شغل|غير)( لي)?( كل شي| الكل| كل الشغل| السكرتير| الوكلاء)?( علي| الي)? ?(ل ?)?(ديب ?سيك|deep ?seek)$/.test(t)) return brain(true);

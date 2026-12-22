@@ -29,7 +29,7 @@ async function recoverStale() {
 }
 
 // مسارين: الثقيل (رندر) والخفيف (معالجة الملفات والتصميم)، فرفع المقاطع ما ينتظر رندر طويل
-const LIGHT = /^(media\.|design\.|image\.|meeting\.|selftest)/;
+const LIGHT = /^(media\.|design\.|image\.|meeting\.|grab\.|selftest)/;
 async function claim(lane) {
   const kinds = Object.keys(handlers).filter(k => lane !== 'light' || LIGHT.test(k)); if (!kinds.length) return null;
   return db.one(`UPDATE jobs SET status='running', claim=$2, attempts=attempts+1, started_at=coalesce(started_at, now()), heartbeat_at=now(), error=NULL, stage='يبدأ'
