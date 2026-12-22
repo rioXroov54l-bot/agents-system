@@ -294,6 +294,7 @@ async function status() {
   const L = ['🩺 **حالة النظام**', ''];
   const H = require('./health');
   L.push(`${aiOk === true && !H.isCreditOut() ? '✅' : '❌'} الذكاء الاصطناعي (Anthropic)${aiOk !== true ? ' — ' + (aiOk === 'HTTP 401' ? 'المفتاح غلط' : aiOk) : H.isCreditOut() ? ' — الرصيد خالص، اشحن من console.anthropic.com' : ''} | 🧠 ${H.MODE_NAME[s.ai_mode] || H.MODE_NAME.balanced}`);
+  if (s.model_check && s.model_check.results) { const r = s.model_check.results; L.push(`${r.every(x => x.ok) ? '✅' : '⚠️'} فحص النماذج: ${r.map(x => `${x.model.replace('claude-', '').replace(/-(\d+)-(\d+)$/, ' $1.$2')} ${x.ok ? '✅' : '❌ ' + x.note}`).join('، ')}`); }
   L.push(`${ok(dbOk)} قاعدة البيانات`);
   if (ch.evoEnabled()) L.push(`${wa && wa.connected ? '✅' : '❌'} واتساب السكرتير${wa && wa.state ? ' (' + wa.state + ')' : ''}`);
   const tgPolling = ch.tgEnabled() && ch.tgMode() === 'polling';

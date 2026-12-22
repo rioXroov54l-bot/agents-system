@@ -85,4 +85,7 @@ ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS room_id int;
 CREATE INDEX IF NOT EXISTS ai_usage_room ON ai_usage(room_id) WHERE room_id IS NOT NULL;
 ALTER TABLE ai_providers ADD COLUMN IF NOT EXISTS voice_model text;
 ALTER TABLE ai_providers ADD COLUMN IF NOT EXISTS price_voice numeric DEFAULT 0;
+CREATE TABLE IF NOT EXISTS diag (
+  id serial PRIMARY KEY, key text UNIQUE NOT NULL, area text NOT NULL, code text NOT NULL, title text NOT NULL, detail text, level text DEFAULT 'error', status text DEFAULT 'open', fix text, count int DEFAULT 1, meta jsonb DEFAULT '{}', first_at timestamptz DEFAULT now(), last_at timestamptz DEFAULT now(), fixed_at timestamptz);
+CREATE INDEX IF NOT EXISTS diag_last ON diag(last_at);
 `;

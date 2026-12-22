@@ -236,7 +236,9 @@ async function watchInner() {
       state[k] = { ok: false, fails, why: r.why, since: prev.since || new Date().toISOString(), alerted: prev.alerted || alert, seenOk: prev.seenOk };
     }
   }
-  await db.setSetting('health', state);
+  await db.setSetting('health', state); require('./diag').tidy();
+  // بعد كل تحديث: نجرب كل نموذج مستخدم على Anthropic الفعلي (طلب صغير جداً) ونتأكد إنه يرد ويستخدم الأدوات
+  if (C.ANTHROPIC_API_KEY && !creditOut && state.ai && state.ai.ok && (s.model_check || {}).build !== require('./selftest').build()) await require('./compat').probe().catch(e => console.error('models', e.message));
   if (msgs.length) await ch.notifyOwner('🩺 **مراقب النظام**\n' + msgs.join('\n')).catch(() => {});
   if (!creditOut && state.ai && state.ai.ok) processQueue().catch(e => console.error('queue', e.message));
 }

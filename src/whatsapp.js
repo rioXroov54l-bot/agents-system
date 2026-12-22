@@ -77,7 +77,7 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
   if (/^(شغل|شغّل) النظام$/.test(text)) { const r = await require('./control').resumeAll(); return reply(`▶️ رجع النظام للعمل${r.jobs ? ` ويكمل ${r.jobs} أعمال` : ''}.`); }
   { const p = await quick.people(text) || await require('./remote').command(text, reply); if (p) return reply(p); }
   if (mediaFailed && mediaKind === 'video') return reply('🎬 المقطع ما نزل من واتساب (غالباً كبير). ارفعه من اللوحة ← استوديو المونتاج.');
-  if (file && file.video) { try { return await require('./studio').ingest('whatsapp', { buf: Buffer.from(file.data, 'base64'), name: file.name, mime: file.mime, text }, { say: reply, run: t => runOwner(num, t, []) }); } catch (e) { return reply('⚠️ ' + e.message.slice(0, 200)); } }
+  if (file && file.video) { try { return await require('./studio').ingest('whatsapp', { buf: Buffer.from(file.data, 'base64'), name: file.name, mime: file.mime, text }, { say: reply, run: t => runOwner(num, t, []) }); } catch (e) { return reply('⚠️ ' + require('./diag').nice(e)); } }
   if (file) {
     // Excel / Word / PowerPoint / CSV... ← حاوية التحليل
     try {
@@ -85,7 +85,7 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
       if (buf.length > 19e6) return reply('الملف كبير جداً (الحد 19MB)');
       const fid = await require('./power').ownerUpload(buf, file.name, file.mime);
       text = `${text || 'حلل هذا الملف وعطني أهم ما فيه'}\n\n[ملف مرفق من المالك: ${file.name} — file_id: ${fid}] (فوّض لوكيل الملفات والتحليل builder مع file_ids)`;
-    } catch (e) { return reply('⚠️ ما قدرت أستلم الملف: ' + e.message.slice(0, 150)); }
+    } catch (e) { return reply('⚠️ ما قدرت أستلم الملف: ' + require('./diag').nice(e)); }
   }
   if (voice && !text) {
     if (!audio) return reply('🎙️ ما وصلني الصوت كامل، أرسله مرة ثانية أو اكتبه.');
@@ -93,7 +93,7 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
     const keep = setInterval(() => typing(num), 6000);
     const slow = setTimeout(() => reply('🎙️ وصلتني رسالتك، ثواني وأسمعها…').catch(() => {}), 12000);
     try { text = await require('./voice').transcribe(audio.data, audio.mime); }
-    catch (e) { db.log('voice', '🎙️ فشل فهم الصوت: ' + e.message.slice(0, 120)).catch(() => {}); return reply('🎙️ ما قدرت أفهم الرسالة الصوتية (' + e.message.slice(0, 80) + '). اكتبها لي أو جرب مرة ثانية.'); }
+    catch (e) { db.log('voice', '🎙️ فشل فهم الصوت: ' + e.message.slice(0, 120)).catch(() => {}); return reply('🎙️ ما قدرت أفهم الرسالة الصوتية (' + require('./diag').nice(e).slice(0, 120) + '). اكتبها لي أو جرب مرة ثانية.'); }
     finally { clearInterval(keep); clearTimeout(slow); }
     if (require('./web').answer(text)) return reply(`🎙️ «${text}» — 👍 وصلني، أكمل…`);
     await reply(`🎙️ سمعتك: «${text}»`);
@@ -103,7 +103,7 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
   if (t && !file && require('./web').answer(t)) return reply('👍 وصلني، أكمل…');
   const qcmd = M.matchQuick(t);
   if (qcmd === 'menu') { lastMenu = Date.now(); return reply(M.whatsappMenu()); }
-  if (qcmd) { typing(num); try { return reply(await quick[qcmd]()); } catch (e) { return reply('⚠️ ' + e.message.slice(0, 200)); } }
+  if (qcmd) { typing(num); try { return reply(await quick[qcmd]()); } catch (e) { return reply('⚠️ ' + require('./diag').nice(e)); } }
   // رقم قسم بعد عرض القائمة (خلال 15 دقيقة)
   const n = t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   if (/^\d{1,2}$/.test(n) && Date.now() - lastMenu < 15 * 6e4) { const sec = M.sectionByNumber(n); if (sec) return reply(sec + '\n\n📋 أرسل رقم ثاني، أو *القائمة* للرجوع'); }
@@ -111,14 +111,14 @@ async function handleOwner(num, { text, attachment, file, doc, voice, audio, med
   if ((m = t.match(/^(?:موافق|وافق)\s+#?(\d+)$/))) return reply(await decide(m[1], true));
   if ((m = t.match(/^رفض\s+#?(\d+)$/))) return reply(await decide(m[1], false));
   if ((m = t.match(/^عدل\s+#?(\d+)\s+([\s\S]+)/))) return reply(await decide(m[1], true, m[2]));
-  const payReply = t ? await require('./pay').handleOwnerText(t).catch(e => '⚠️ ' + e.message) : null;
+  const payReply = t ? await require('./pay').handleOwnerText(t).catch(e => '⚠️ ' + require('./diag').nice(e)) : null;
   if (payReply) return reply(payReply);
   if (!t && !attachment) return;
   // الصور: نجمع اللي تنرسل ورا بعض (ألبوم + التعليق أو الطلب اللي بعدها) في طلب واحد
   const MD = require('./media');
   const isImg = attachment && attachment.type === 'image';
   if (MD.collect('wa:' + num, { image: isImg ? attachment : null, text: isImg ? t : (attachment ? '' : t) }, (imgs, txt) =>
-    MD.prepareImages(imgs, txt).then(p => runOwner(num, p.text, p.attachments)).catch(e => reply('⚠️ ' + e.message.slice(0, 150))))) { typing(num); return; }
+    MD.prepareImages(imgs, txt).then(p => runOwner(num, p.text, p.attachments)).catch(e => reply('⚠️ ' + require('./diag').nice(e))))) { typing(num); return; }
   return runOwner(num, t, attachment ? [attachment] : []);
 }
 

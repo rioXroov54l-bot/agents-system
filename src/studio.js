@@ -160,7 +160,7 @@ jobs.register('video.render', async ({ project_id, n, variants, extras = [] }, c
   if (ctx.job.channel && !sent) await tell(ctx.job.channel, `✅ الفيديو جاهز: «${p.title}» نسخة ${v.n}. حجمه أكبر من حد الإرسال هنا، تلقاه في اللوحة ← استوديو المونتاج.`);
   return { outputs: outs.map(o => o.id), version: v.n };
 });
-jobs.handlers['video.render'].onFail = (job, e) => tell(job.channel, `⚠️ ما اكتمل رندر «${job.title}»: ${e.message.slice(0, 200)}`);
+jobs.handlers['video.render'].onFail = (job, e) => tell(job.channel, `⚠️ ما اكتمل رندر «${job.title}»: ${require('./diag').nice(e)}`);
 jobs.register('video.auto', async ({ project_id, style, duration = 20, aspect = '9:16', instructions, quality = '1080p' }, ctx) => {
   const p = await project(project_id); let v = ctx.job.result && ctx.job.result.n ? await version(p, ctx.job.result.n).catch(() => null) : null; const assets = await ensureAnalyzed(p, { ...ctx, span: 25 }); if (!assets.some(a => a.kind !== 'audio')) throw new Error('ما فيه مقاطع أو صور صالحة في المشروع');
   if (!v) { ctx.progress(28, 'المخرج يبني الخطة'); let r, note; const mus = assets.filter(a => a.kind === 'audio' && !(a.analysis.speech || []).length)[0];
@@ -171,7 +171,7 @@ jobs.register('video.auto', async ({ project_id, style, duration = 20, aspect = 
   const cap = `🎬 ${p.title} — نسخة ${v.n}\n${v.note || ''}\n\nقل لي أي تعديل وأسويه.`; if (ctx.job.channel && !(await sendOwner(ctx.job.channel, o, cap))) await tell(ctx.job.channel, cap + '\nالملف في اللوحة ← استوديو المونتاج.');
   return { n: v.n, outputs: [o.id], note: v.note };
 });
-jobs.handlers['video.auto'].onFail = (job, e) => tell(job.channel, `⚠️ ما اكتمل المونتاج: ${e.message.slice(0, 200)}`);
+jobs.handlers['video.auto'].onFail = (job, e) => tell(job.channel, `⚠️ ما اكتمل المونتاج: ${require('./diag').nice(e)}`);
 const queueAuto = (p, o = {}, channel) => jobs.enqueue('video.auto', `مونتاج: ${p.title}`, { projectId: p.id, payload: { project_id: p.id, ...o }, channel });
 const queueRender = (p, o = {}, channel) => jobs.enqueue('video.render', `تصدير: ${p.title}`, { projectId: p.id, payload: { project_id: p.id, ...o }, channel });
 

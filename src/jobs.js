@@ -1,7 +1,7 @@
 // طابور الأعمال الثقيلة (رندر، تحليل مقاطع، تصدير): في قاعدة البيانات عشان يكمل بعد إعادة التشغيل.
 // - يقدر المالك يوقف مؤقتاً، يستأنف، يلغي، أو يعيد المحاولة — من اللوحة أو المحادثة.
 // - لو العامل طاح (نبضه وقف) العمل يرجع للطابور ويكمل من الأجزاء الجاهزة بدل ما يعيد من الصفر.
-const db = require('./db');
+const db = require('./db'), D = require('./diag');
 const { Cancelled } = require('./ff');
 const handlers = {};
 const register = (kind, fn) => { handlers[kind] = fn; };
@@ -53,8 +53,8 @@ async function runOne() {
     clearInterval(beat);
     if (e instanceof Cancelled || e.cancelled || ac.signal.aborted) { await db.log('job', `⏹️ توقف: ${job.title}`); return true; } // الحالة غيّرها المالك
     console.error('job', job.id, e.message);
-    await db.q("UPDATE jobs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, String(e.message).slice(0, 800)]);
-    await db.log('error', `⚠️ ${job.title}: ${String(e.message).slice(0, 250)}`);
+    await db.q("UPDATE jobs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running'", [job.id, D.nice(e).slice(0, 800)]);
+    await db.log('error', `⚠️ ${job.title}: ${D.nice(e)}`); await D.note({ area: 'job', code: job.kind, title: `«${String(job.title).slice(0, 80)}» ما اكتمل: ${D.nice(e)}`, err: e, meta: { job: job.id } });
     if (handlers[job.kind].onFail) await handlers[job.kind].onFail(job, e).catch(() => {});
   }
   return true;

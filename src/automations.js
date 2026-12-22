@@ -157,7 +157,7 @@ async function execScope(run, ids, entry, vars, scope) {
       const t0 = Date.now(); st[key] = { status: 'running', at: new Date().toISOString(), name: n.name, type: n.type }; await persist(run); let r, err;
       if (n.type === 'loop') { const items = toList(tpl(n.params.list, vars)).slice(0, 50), body = reach(g, id, 'each'); for (const b of body) ids.delete(b); try { for (const [i, item] of items.entries()) { const w = await execScope(run, new Set(body), { id, port: 'each' }, { ...vars, item, index: i + 1 }, `${key}[${i}].`); if (w) throw new Error('خطوة انتظار داخل التكرار'); } r = { out: { count: items.length }, port: 'done' }; } catch (e) { err = e; } }
       else for (let i = 0; i <= n.retries; i++) { try { err = null; r = await execNode(n, { ...vars }, run); break; } catch (e) { err = e; if (i < n.retries) await new Promise(x => setTimeout(x, Math.min(20000, 1500 * 3 ** i))); st[key].tries = i + 1; } }
-      if (err) { st[key] = { ...st[key], status: 'error', error: String(err.message).slice(0, 500), ms: Date.now() - t0, port: firstPort(n) }; await persist(run); if (n.on_error !== 'continue') throw Object.assign(new Error(`«${n.name}»: ${err.message}`), { fatal: true }); vars[id] = { error: err.message, text: '' }; settled.set(id, { fired: true, port: firstPort(n) }); return; }
+      if (err) { st[key] = { ...st[key], status: 'error', error: require('./diag').nice(err).slice(0, 500), ms: Date.now() - t0, port: firstPort(n) }; await persist(run); if (n.on_error !== 'continue') throw Object.assign(new Error(`«${n.name}»: ${require('./diag').nice(err)}`), { fatal: true, tech: err.tech || err.stack }); vars[id] = { error: require('./diag').nice(err), text: '' }; settled.set(id, { fired: true, port: firstPort(n) }); return; }
       st[key] = { ...st[key], status: 'done', out: r.out, port: r.port, sim: r.sim, ms: Date.now() - t0 }; await persist(run); vars[id] = r.out; settled.set(id, { fired: true, port: r.port });
     }));
     const bad = res.find(r => r.status === 'rejected'); if (bad) throw bad.reason;
@@ -185,8 +185,8 @@ async function execute(row) {
     if (waiting) { const u = Object.values(run.state).filter(x => x.status === 'waiting' && x.until).map(x => x.until).sort()[0]; await db.q("UPDATE automation_runs SET status='waiting', wake_at=$2, state=$3 WHERE id=$1 AND status='running'", [run.id, u || null, JSON.stringify(run.state)]); }
     else { await db.q("UPDATE automation_runs SET status='done', finished_at=now() WHERE id=$1 AND status='running'", [run.id]); if (!run.test) await db.q("UPDATE automations SET last_run=now(), last_status='done' WHERE id=$1", [run.automation_id]); }
   } catch (e) {
-    await db.q("UPDATE automation_runs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running'", [run.id, String(e.message).slice(0, 600)]);
-    if (!run.test) { await db.q("UPDATE automations SET last_run=now(), last_status='failed' WHERE id=$1", [run.automation_id]); await db.log('error', `⚙️ «${run.name}»: ${String(e.message).slice(0, 200)}`); await ch.notifyOwner(`⚠️ أتمتة «${run.name}» وقفت.\n${String(e.message).slice(0, 300)}`).catch(() => {}); }
+    await db.q("UPDATE automation_runs SET status='failed', error=$2, finished_at=now() WHERE id=$1 AND status='running'", [run.id, require('./diag').nice(e).slice(0, 600)]); await require('./diag').note({ area: 'automation', code: 'run', title: `«${run.name}» وقفت: ${require('./diag').nice(e)}`, err: e, meta: { run: run.id } });
+    if (!run.test) { await db.q("UPDATE automations SET last_run=now(), last_status='failed' WHERE id=$1", [run.automation_id]); await db.log('error', `⚙️ «${run.name}»: ${require('./diag').nice(e)}`); await ch.notifyOwner(`⚠️ أتمتة «${run.name}» وقفت.\n${require('./diag').nice(e)}`).catch(() => {}); }
   } finally { clearInterval(beat); active.delete(run.id); }
 }
 async function pump() {

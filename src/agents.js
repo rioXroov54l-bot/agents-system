@@ -317,7 +317,7 @@ async function runSpecialist(key, task, { input, onStep, byOwner = false, channe
   } catch (e) {
     await finishRun(run, { text: e.message }, e.stopped ? 'stopped' : 'error');
     if (e.stopped) return '⏹️ ' + e.message;
-    await db.log('error', `${a.icon} ${a.name}: ${String(e.message).slice(0, 250)}`, key);
+    await db.log('error', `${a.icon} ${a.name}: ${require('./diag').nice(e)}`, key);
     throw e;
   } finally { control.end(run.id); }
 }

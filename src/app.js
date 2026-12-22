@@ -163,7 +163,7 @@ app.use((req, res, next) => {
 app.use(session.asset);
 app.use(express.static(path.join(__dirname, '..', 'public'), { setHeaders: (r, f) => { if (/\.(woff2|png|jpg)$/.test(f)) r.set('Cache-Control', 'public, max-age=604800'); else r.set('Cache-Control', 'no-cache'); } }));
 
-const wrap = fn => (req, res) => Promise.resolve(fn(req, res)).catch(e => { console.error(req.path, e); res.status(500).json({ error: e.message }); });
+const wrap = fn => (req, res) => Promise.resolve(fn(req, res)).catch(e => { console.error(req.path, e); const D = require('./diag'); if (D.TECH.test(e.message)) D.note({ area: 'api', code: 'request', err: e, detail: req.path }); if (!res.headersSent) res.status(500).json({ error: D.nice(e) }); });
 
 // نظرة عامة
 app.get('/api/overview', wrap(async (_req, res) => {
@@ -265,6 +265,7 @@ app.get('/api/e/:ent', wrap(async (req, res) => {
 app.post('/api/e/:ent', wrap(async (req, res) => {
   const ent = req.params.ent, e = ENT[ent]; if (!e || ['runs', 'quotes', 'invoices', 'emails'].includes(ent)) return res.sendStatus(404);
   if (ent === 'appointments') return res.json(await T.add_appointment.handler({ title: req.body.title, datetime: req.body.at, location: req.body.location, notes: req.body.notes }));
+  if (ent === 'tasks' && !String(req.body.title || '').trim()) return res.status(400).json({ error: 'اكتب عنوان المهمة' });
   if (ent === 'tasks') return res.json(await T.create_task.handler({ ...req.body, assignee: req.body.assignee_id }, { agent: 'owner' }));
   if (ent === 'members') return res.json(await T.save_member.handler(prep(ent, req.body)));
   if (ent === 'customers') return res.json(await T.save_customer.handler(prep(ent, req.body)));

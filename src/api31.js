@@ -4,7 +4,11 @@ const db = require('./db'), C = require('./config'), U = require('./util'), P = 
 module.exports = function mount(app, wrap) {
   const bad = (res, m, c = 400) => res.status(c).json({ error: m }), ok = (fn) => wrap(async (q, res) => { const r = await fn(q, res); if (!res.headersSent) res.json(r === undefined ? { ok: true } : r); });
   // أخطاء المستخدم المتوقعة ترجع 400 برسالتها
-  const act = fn => async (q, res) => { try { const r = await fn(q, res); if (!res.headersSent) res.json(r === undefined ? { ok: true } : r); } catch (e) { console.error(q.path, e.message); if (!res.headersSent) bad(res, e.message); } };
+  const act = fn => async (q, res) => { try { const r = await fn(q, res); if (!res.headersSent) res.json(r === undefined ? { ok: true } : r); } catch (e) { console.error(q.path, e.message); const D = require('./diag'); if (D.TECH.test(e.message)) D.note({ area: 'api', code: 'request', err: e, detail: q.path }); if (!res.headersSent) bad(res, D.nice(e)); } };
+
+  // ---------- سجل التشخيص وتوافق النماذج ----------
+  app.get('/api/diag', act(async q => { const D = require('./diag'); return { items: await D.list({ area: q.query.area, status: q.query.status, limit: Number(q.query.limit) || 100 }), check: (await db.getSettings()).model_check || null }; }));
+  app.get('/api/models', act(async () => require('./compat').report())); app.post('/api/models/check', act(async () => require('./compat').probe()));
 
   // ---------- مزودو الذكاء ----------
   app.get('/api/ai', ok(async () => {

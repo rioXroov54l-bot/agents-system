@@ -89,21 +89,21 @@ async function handleUpdate(u) {
   if (vf) {
     if (vf.file_size > 20e6) return ch.tgSend(chatId, `🎬 المقطع ${Math.round(vf.file_size / 1e6)}MB وتيليجرام يسمح للبوت ينزل 20MB بس. ارفعه من اللوحة ← استوديو المونتاج (بدون حد).`);
     ch.tg('sendChatAction', { chat_id: chatId, action: 'upload_video' }).catch(() => {});
-    try { const f = await downloadFile(vf.file_id); return await require('./studio').ingest('telegram', { buf: Buffer.from(f.data, 'base64'), name: vf.file_name || f.path.split('/').pop(), mime: vf.mime_type || 'video/mp4', text }, { say: t => ch.tgSend(chatId, t), run: t => runOwnerTg(chatId, t, []) }); } catch (e) { return ch.tgSend(chatId, '⚠️ ' + e.message.slice(0, 200)); }
+    try { const f = await downloadFile(vf.file_id); return await require('./studio').ingest('telegram', { buf: Buffer.from(f.data, 'base64'), name: vf.file_name || f.path.split('/').pop(), mime: vf.mime_type || 'video/mp4', text }, { say: t => ch.tgSend(chatId, t), run: t => runOwnerTg(chatId, t, []) }); } catch (e) { return ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e)); }
   }
   // المالك: أوامر سريعة
   const qcmd = M.matchQuick(text);
   if (qcmd === 'menu') return sendMenu(chatId);
   if (qcmd) {
     ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
-    try { return await ch.tgSend(chatId, await quick[qcmd]()); } catch (e) { return ch.tgSend(chatId, '⚠️ ' + e.message.slice(0, 200)); }
+    try { return await ch.tgSend(chatId, await quick[qcmd]()); } catch (e) { return ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e)); }
   }
   let m2;
   if ((m2 = text.match(/^(?:موافق|وافق)\s+#?(\d+)$/))) return ch.tgSend(chatId, await decide(m2[1], true));
   if ((m2 = text.match(/^رفض\s+#?(\d+)$/))) return ch.tgSend(chatId, await decide(m2[1], false));
   if ((m2 = text.match(/^عدل\s+#?(\d+)\s+([\s\S]+)/))) return ch.tgSend(chatId, await decide(m2[1], true, m2[2]));
 
-  const payReply = await require('./pay').handleOwnerText(text).catch(e => '⚠️ ' + e.message);
+  const payReply = await require('./pay').handleOwnerText(text).catch(e => '⚠️ ' + require('./diag').nice(e));
   if (payReply) return ch.tgSend(chatId, payReply);
 
   if ((m.voice || m.audio || m.video_note) && !text) {
@@ -114,7 +114,7 @@ async function handleUpdate(u) {
       if (media.file_size > 20e6) throw new Error('طويلة جداً');
       const f = await downloadFile(media.file_id);
       text = await require('./voice').transcribe(f.data, media.mime_type || (m.video_note ? 'video/mp4' : 'audio/ogg'));
-    } catch (e) { db.log('voice', '🎙️ فشل فهم الصوت: ' + e.message.slice(0, 120)).catch(() => {}); return ch.tgSend(chatId, '🎙️ ما قدرت أفهم الرسالة الصوتية (' + e.message.slice(0, 80) + '). اكتبها لي أو جرب مرة ثانية.'); }
+    } catch (e) { db.log('voice', '🎙️ فشل فهم الصوت: ' + e.message.slice(0, 120)).catch(() => {}); return ch.tgSend(chatId, '🎙️ ما قدرت أفهم الرسالة الصوتية (' + require('./diag').nice(e).slice(0, 120) + '). اكتبها لي أو جرب مرة ثانية.'); }
     finally { clearInterval(keep); }
     if (require('./web').answer(text)) return ch.tgSend(chatId, `🎙️ «${text}» — 👍 وصلني، أكمل…`);
     await ch.tgSend(chatId, `🎙️ سمعتك: «${text}»`);
@@ -149,14 +149,14 @@ async function handleUpdate(u) {
         text = `${text || 'حلل هذا الملف وعطني أهم ما فيه'}\n\n[ملف مرفق من المالك: ${name} — file_id: ${fid}] (فوّض لوكيل الملفات والتحليل builder مع file_ids)`;
       }
     }
-  } catch (e) { return ch.tgSend(chatId, '⚠️ ' + e.message); }
+  } catch (e) { return ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e)); }
 
   if (!text && !attachments.length) return;
   // الصور: نجمع الألبوم (والطلب اللي بعده) في طلب واحد
   const MD = require('./media');
   const img = attachments.find(a => a.type === 'image');
   if (MD.collect('tg:' + chatId, { image: img || null, text: img ? text : (attachments.length ? '' : text) }, (imgs, txt) =>
-    MD.prepareImages(imgs, txt).then(p => runOwnerTg(chatId, p.text, p.attachments)).catch(e => ch.tgSend(chatId, '⚠️ ' + e.message.slice(0, 150))))) {
+    MD.prepareImages(imgs, txt).then(p => runOwnerTg(chatId, p.text, p.attachments)).catch(e => ch.tgSend(chatId, '⚠️ ' + require('./diag').nice(e))))) {
     ch.tg('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {});
     return;
   }
@@ -184,7 +184,7 @@ async function handleCallback(cq) {
     await ch.tg('answerCallbackQuery', { callback_query_id: cq.id }).catch(() => {});
     if (chatId !== ownerId) return;
     await ch.tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
-    return ch.tgSend(chatId, action === 'send' ? await require('./extras').sendFollowup(id).catch(e => '⚠️ ' + e.message) : '👍 تمام، ما راح أذكره.');
+    return ch.tgSend(chatId, action === 'send' ? await require('./extras').sendFollowup(id).catch(e => '⚠️ ' + require('./diag').nice(e)) : '👍 تمام، ما راح أذكره.');
   }
   if (kind === 'pay') {
     await ch.tg('answerCallbackQuery', { callback_query_id: cq.id }).catch(() => {});
@@ -219,7 +219,7 @@ async function handleCallback(cq) {
         if (chatId !== ownerId && (action === 'done' || action === 'blocked')) await ch.notifyOwner(`🗂️ ${t.member}: ${result}`);
       }
     }
-  } catch (e) { result = '⚠️ ' + e.message; }
+  } catch (e) { result = '⚠️ ' + require('./diag').nice(e); }
   await ch.tg('answerCallbackQuery', { callback_query_id: cq.id, text: String(result).slice(0, 190) }).catch(() => {});
   if (cq.message) {
     await ch.tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});

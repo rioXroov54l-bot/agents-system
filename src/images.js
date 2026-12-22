@@ -5,7 +5,7 @@ const ASPECTS = ['1:1', '4:5', '9:16', '16:9'];
 jobs.register('image.generate', async ({ project_id, prompt, aspect, provider, count = 1 }, ctx) => {
   const p = await St.project(project_id), outs = []; for (let i = 0; i < Math.max(1, Math.min(4, count)); i++) { ctx.progress(10 + i / count * 80, `أولّد الصورة ${i + 1} من ${count}`); if (ctx.signal.aborted) throw new ff.Cancelled(); const r = await P.image({ prompt, aspect, provider }), a = await St.addAsset({ projectId: p.id, name: `صورة ${i + 1}.${/jpeg/.test(r.mime) ? 'jpg' : /webp/.test(r.mime) ? 'webp' : 'png'}`, buf: r.buf, mime: r.mime }); await db.q("UPDATE st_assets SET info = info || $2::jsonb WHERE id=$1", [a.id, JSON.stringify({ generated: true, prompt: prompt.slice(0, 1000), by: r.provider + ' ' + r.model })]); outs.push(a.id); if (ctx.job.channel) await St.sendOwner(ctx.job.channel, { ...a, id: a.id }, prompt.slice(0, 200)); } return { assets: outs };
 });
-jobs.handlers['image.generate'].onFail = (job, e) => St.tell(job.channel, `⚠️ ما قدرت أولد الصورة: ${e.message.slice(0, 200)}`);
+jobs.handlers['image.generate'].onFail = (job, e) => St.tell(job.channel, `⚠️ ما قدرت أولد الصورة: ${require('./diag').nice(e)}`);
 const generate = (p, o, channel) => jobs.enqueue('image.generate', `توليد صورة: ${p.title}`, { projectId: p.id, payload: { project_id: p.id, ...o }, channel });
 
 /** تعبئة من الأطراف بلون الخلفية، مع حافة ناعمة وإزالة انعكاس لون الخلفية. ترفض لو الخلفية مو سادة بدل ما تطلع نتيجة خربانة */

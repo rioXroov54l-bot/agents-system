@@ -4,7 +4,7 @@
 
 سكرتير شخصي ذكي للمالك (مشروع شخصي، مو شركة). يكلمه المالك من **واتساب** (رقم سكرتير مستقل) و**تيليجرام** (@rio_agents_alert_bot)، والاثنين يشتركون في نفس العقل والذاكرة. فيه مدير يوزع على وكلاء متخصصين بأدوات حقيقية.
 
-> 📌 الإصدار 3.5 (Sakrtir AI OS): اقرأ `docs/DEVELOPMENT_PROGRESS.md` أول، وبعده `docs/KNOWN_ISSUES.md` و`docs/ROADMAP.md`. حدّثها مع كل مرحلة.
+> 📌 الإصدار 3.5.1 (Sakrtir AI OS): اقرأ `docs/DEVELOPMENT_PROGRESS.md` أول، وبعده `docs/KNOWN_ISSUES.md` و`docs/ROADMAP.md`. حدّثها مع كل مرحلة.
 
 ## طريقة التعامل مع المالك
 - **الرد دائماً بالعربي** (لهجة سعودية بسيطة). يزعل من الردود الإنجليزية.
@@ -40,6 +40,8 @@
 
 ## هيكل الكود (`src/`)
 - `agents.js` — المدير (`runManager` مع قفل يمنع تداخل الرسائل) + الوكلاء: secretary, travel, money, shopping, writer, planner, research, builder (ملفات Excel/PowerPoint/Word/PDF وتحليل بتشغيل كود)، web (متصفح ينفذ في المواقع)، gov، health. `companyContext()` = قواعد السلوك والقدرات.
+- **`compat.js` طبقة توافق النماذج (3.5.1):** كل طلب لـ Claude يمر منها (`fit` قبل الإرسال، `repair` لو رجع 400). النماذج 5.5 وفوق **ترفض** `tool_choice` من نوع `tool`/`any`، والتفكير ينحسب من `max_tokens`. لا تكتب إعدادات نموذج في أي ملف ثاني، ونموذج جديد ينضاف في `capsOf`/`ALTS`. النتائج المنظمة عن طريق `ai.structured` بس (`live:true` للمجلس).
+- **`diag.js` سجل التشخيص:** `nice(e)` = الجملة العربية للمالك، `note()` = التفاصيل بعد `scrub`. ممنوع عرض `e.message` مباشرة للمالك.
 - `llm.js` — حلقة Claude: أدوات + web_search + كاش + MCP (`mcp-client-2025-11-20`) + تشغيل الكود والمهارات (`code_execution_20260521` مع رجوع لـ `20250825`) + جمع الملفات المنتجة.
 - `tools.js` — الأدوات الأساسية (واتساب، Gmail، التقويم، تذكيرات، مهام...). الوحدات الثانية تسجل أدواتها في `T`.
 - `whatsapp.js` (Evolution webhook، المالك عبر senderPn/@lid)، `telegram.js`، `channels.js` (الإرسال + تنسيق الماركداون للجوال `mdLite`).

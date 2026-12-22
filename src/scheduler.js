@@ -77,7 +77,7 @@ async function tick() {
         await ch.notifyOwner(`📤 **انرسلت الرسالة المجدولة #${m.id}** ${m.channel === 'email' ? 'بالإيميل' : 'على واتساب'} إلى ${m.name ? m.name + ' ' : ''}(${m.recipient}) الساعة ${U.fmt(new Date()).slice(11)}\n\n«${String(m.text).slice(0, 300)}»${m.channel === 'email' ? '' : '\n\nوأي رد منه بيوصلك هنا 📩'}`);
       } catch (e) {
         await db.q("UPDATE scheduled_messages SET status='failed', error=$2 WHERE id=$1", [m.id, e.message.slice(0, 300)]);
-        await ch.notifyOwner(`⚠️ **ما قدرت أرسل الرسالة المجدولة #${m.id}** إلى ${m.recipient}\nالسبب: ${e.message.slice(0, 200)}`);
+        await ch.notifyOwner(`⚠️ **ما قدرت أرسل الرسالة المجدولة #${m.id}** إلى ${m.recipient}\nالسبب: ${require('./diag').nice(e)}`);
       }
     }
 
